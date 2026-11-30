@@ -1,384 +1,824 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kerr Hub - Roblox UI Library Preview</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            user-select: none;
-            overflow: hidden;
-            background-color: #0b0f19;
-            background-image: 
-                radial-gradient(circle at 50% 50%, rgba(0, 170, 255, 0.08) 0%, transparent 60%),
-                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-            background-size: 100% 100%, 30px 30px, 30px 30px;
-        }
+--[================================================================]--
+--  CS2 STYLE CONTROL PANEL (ALL-IN-ONE)                            --
+--  Includes: Draggable Window, Tabs, Toggles, Sliders, Dropdowns,  --
+--  Custom Keybind Selector, Live Accent Color Picker & Stats Pill  --
+--  Place as a LocalScript in StarterPlayer > StarterPlayerScripts  --
+--[================================================================]--
 
-        .font-mono {
-            font-family: 'JetBrains Mono', monospace;
-        }
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local Stats = game:GetService("Stats")
 
-        /* Roblox Panel Spring Animations */
-        @keyframes panelOpen {
-            0% { opacity: 0; transform: scale(0.85) translateY(20px); }
-            70% { opacity: 1; transform: scale(1.02) translateY(-2px); }
-            100% { opacity: 1; transform: scale(1) translateY(0); }
-        }
-        @keyframes panelClose {
-            0% { opacity: 1; transform: scale(1) translateY(0); }
-            100% { opacity: 0; transform: scale(0.9) translateY(15px); }
-        }
-        .panel-open {
-            animation: panelOpen 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-        }
-        .panel-close {
-            animation: panelClose 0.2s ease-in forwards;
-        }
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
 
-        /* Tactile Roblox Button Effect */
-        .rbx-btn {
-            transition: transform 0.1s ease, filter 0.15s ease, background-color 0.15s ease;
-        }
-        .rbx-btn:hover {
-            filter: brightness(1.1);
-        }
-        .rbx-btn:active {
-            transform: scale(0.96);
-        }
+--[================================================================]--
+-- 1. CONFIGURATION & STATE
+--[================================================================]--
+local TOGGLE_KEY = Enum.KeyCode.Insert
+local listeningForKey = false
 
-        /* Custom Scrollbar */
-        .roblox-scroll::-webkit-scrollbar {
-            width: 5px;
-        }
-        .roblox-scroll::-webkit-scrollbar-track {
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 10px;
-        }
-        .roblox-scroll::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 10px;
-        }
+local bhopEnabled = false
+local targetFOV = 90
+local activeDropdown = nil
 
-        :root {
-            --theme-accent: #00AAFF;
-        }
-    </style>
-</head>
-<body class="w-screen h-screen flex flex-col justify-between relative">
+local COLORS = {
+	Background   = Color3.fromRGB(16, 18, 22),
+	Header       = Color3.fromRGB(24, 27, 33),
+	RowBg        = Color3.fromRGB(22, 25, 31),
+	Border       = Color3.fromRGB(48, 54, 66),
+	AccentOrange = Color3.fromRGB(235, 130, 35), -- Default CS2 T-Orange
+	TextMain     = Color3.fromRGB(240, 244, 250),
+	TextDim      = Color3.fromRGB(130, 140, 155),
+	ToggleOff    = Color3.fromRGB(45, 50, 60)
+}
 
-    <!-- Top Roblox CoreGui Bar -->
-    <header class="w-full px-4 py-3 flex items-center justify-between z-20 pointer-events-auto bg-black/20 backdrop-blur-sm border-b border-white/10">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-full bg-black/60 border border-white/15 flex items-center justify-center shadow">
-                <div class="w-4 h-4 border-[2.5px] border-white rotate-12 flex items-center justify-center">
-                    <div class="w-1 h-1 bg-white"></div>
-                </div>
-            </div>
-            <div class="w-9 h-9 rounded-full bg-black/60 border border-white/15 flex items-center justify-center shadow text-white/90 text-xs">
-                <i class="fa-solid fa-comment-dots"></i>
-            </div>
-            <span class="text-xs font-semibold text-slate-300 bg-black/40 px-3 py-1.5 rounded-full border border-white/10 hidden sm:inline-flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                Kerr Hub UI Library Loaded
-            </span>
-        </div>
+-- Live Theme Accent Registry
+local accentObjects = {}
 
-        <div class="flex items-center gap-2">
-            <button onclick="toggleDraggableMode()" id="drag-toggle-btn" class="rbx-btn px-3.5 py-1.5 rounded-xl bg-slate-900/90 border border-[#00AAFF] text-xs font-bold text-slate-200 flex items-center gap-2 shadow">
-                <i class="fa-solid fa-up-down-left-right text-[#00AAFF]" id="drag-icon"></i>
-                <span>Draggable: <strong id="drag-status" class="text-[#00AAFF]">ON</strong></span>
-            </button>
-        </div>
-    </header>
+local function registerAccent(instance, property, conditionFn)
+	table.insert(accentObjects, {
+		Instance = instance,
+		Property = property,
+		Condition = conditionFn
+	})
+	if not conditionFn or conditionFn() then
+		instance[property] = COLORS.AccentOrange
+	end
+end
 
-    <!-- Main Viewport containing the Draggable Panel -->
-    <main class="flex-1 flex items-center justify-center p-4 relative z-10 overflow-hidden">
-        
-        <!-- Kerr Hub Big Window Panel -->
-        <div id="big-window-panel" class="w-full max-w-4xl h-[500px] bg-[#161821]/95 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl flex flex-col overflow-hidden panel-open absolute select-none">
-            
-            <!-- Top Drag Bar / Header -->
-            <div id="panel-header" class="h-14 bg-[#101219]/90 border-b border-white/10 px-5 flex items-center justify-between cursor-move shrink-0">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs shadow-lg" style="background-color: var(--theme-accent, #00AAFF); box-shadow: 0 0 15px var(--theme-accent, #00AAFF);">
-                        <i class="fa-solid fa-cube"></i>
-                    </div>
-                    <!-- Ultra Bold Aesthetic Title with Glowing Shadow -->
-                    <h2 id="panel-title" class="font-black text-xl tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-slate-300" style="font-family: 'JetBrains Mono', monospace; font-weight: 900; text-shadow: 0 0 25px rgba(0, 170, 255, 0.6); letter-spacing: 0.2em;">
-                        KERR HUB
-                    </h2>
-                </div>
+local function setThemeAccent(newColor)
+	COLORS.AccentOrange = newColor
+	for _, item in ipairs(accentObjects) do
+		if item.Instance and item.Instance.Parent then
+			if not item.Condition or item.Condition() then
+				item.Instance[item.Property] = newColor
+			end
+		end
+	end
+end
 
-                <!-- Right Header Controls: Expandable Search Bar & Close Button -->
-                <div class="flex items-center gap-2.5">
-                    <!-- Expandable Search Bar -->
-                    <div id="search-wrapper" class="flex items-center bg-[#0d0f15] border border-white/15 rounded-xl transition-all duration-300 overflow-hidden w-9 h-9" style="border-color: rgba(255,255,255,0.15);">
-                        <button onclick="expandSearch()" class="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white shrink-0">
-                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
-                        </button>
-                        <input type="text" id="panel-search-input" placeholder="Search items..." oninput="handleSearchInput(this.value)" class="w-0 bg-transparent text-xs text-white px-0 focus:outline-none transition-all duration-300" />
-                        <button onclick="clearSearch()" class="w-7 h-9 flex items-center justify-center text-slate-500 hover:text-white shrink-0 text-xs hidden" id="search-clear-btn">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    </div>
+--[================================================================]--
+-- 2. SCREEN GUI & TOP-RIGHT PING/FPS PILL
+--[================================================================]--
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "CS2StyleHUD"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
 
-                    <!-- Close Button -->
-                    <button onclick="toggleWindow(false)" title="Close" class="rbx-btn w-8 h-8 rounded-xl bg-rose-500 hover:bg-rose-400 text-white flex items-center justify-center text-xs font-black shadow">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-            </div>
+local pillFrame = Instance.new("Frame")
+pillFrame.Name = "StatsPill"
+pillFrame.Size = UDim2.new(0, 185, 0, 30)
+pillFrame.Position = UDim2.new(1, -200, 0, 15)
+pillFrame.BackgroundColor3 = COLORS.Background
+pillFrame.BorderSizePixel = 0
+pillFrame.Visible = true
+pillFrame.Parent = screenGui
 
-            <!-- Panel Body: Sidebar + Content -->
-            <div class="flex flex-col sm:flex-row flex-1 overflow-hidden">
-                <!-- Left Menu Options Sidebar -->
-                <aside class="w-full sm:w-48 bg-[#101219]/60 border-r border-white/10 p-3 flex sm:flex-col gap-2 shrink-0">
-                    <button onclick="switchTab('settings')" id="btn-tab-settings" class="rbx-btn px-4 py-2.5 rounded-xl text-white text-xs font-bold flex items-center gap-3 shadow" style="background-color: var(--theme-accent, #00AAFF);">
-                        <i class="fa-solid fa-gear w-4 text-center" id="gear-icon"></i> Settings
-                    </button>
-                </aside>
+local pillCorner = Instance.new("UICorner")
+pillCorner.CornerRadius = UDim.new(0, 4)
+pillCorner.Parent = pillFrame
 
-                <!-- Content Area -->
-                <section class="flex-1 p-5 overflow-y-auto roblox-scroll flex flex-col gap-4">
-                    <div id="tab-content-container" class="w-full h-full flex flex-col items-center justify-center">
-                        <div class="text-center text-slate-400 font-mono text-xs" id="default-empty-msg">
-                            <i class="fa-solid fa-cube text-3xl mb-3 block opacity-60" style="color: var(--theme-accent, #00AAFF);"></i>
-                            Ready for custom UI elements...
-                        </div>
-                    </div>
-                </section>
-            </div>
+local pillStroke = Instance.new("UIStroke")
+pillStroke.Color = COLORS.Border
+pillStroke.Thickness = 1
+pillStroke.Parent = pillFrame
 
-        </div>
+local statsLayout = Instance.new("UIListLayout")
+statsLayout.FillDirection = Enum.FillDirection.Horizontal
+statsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+statsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+statsLayout.Padding = UDim.new(0, 14)
+statsLayout.Parent = pillFrame
 
-    </main>
+local function createStatLabel(text)
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(0, 75, 1, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.RobotoMono
+	lbl.Text = text
+	lbl.TextColor3 = COLORS.TextMain
+	lbl.TextSize = 13
+	return lbl
+end
 
-    <!-- Bottom Controls & Output Bar -->
-    <footer class="w-full py-3 px-4 flex flex-col items-center gap-2 z-20 pointer-events-auto bg-black/20 backdrop-blur-sm border-t border-white/10">
-        <div class="flex items-center gap-2">
-            <button onclick="toggleWindow()" id="open-trigger-btn" class="rbx-btn px-5 py-2.5 rounded-full text-white font-black text-xs flex items-center gap-2.5 shadow-xl" style="background-color: var(--theme-accent, #00AAFF);">
-                <i class="fa-solid fa-cube"></i>
-                <span>KERR HUB [E]</span>
-            </button>
-            <button onclick="resetPanelCenter()" title="Reset Position" class="rbx-btn w-9 h-9 rounded-full bg-[#161821] hover:bg-[#202533] border border-white/15 text-xs flex items-center justify-center text-white shadow">
-                <i class="fa-solid fa-crosshairs" style="color: var(--theme-accent, #00AAFF);"></i>
-            </button>
-        </div>
+local fpsLabel = createStatLabel("FPS: --")
+fpsLabel.Parent = pillFrame
 
-        <!-- Simulated Roblox Studio Output Console Bar -->
-        <div class="w-full max-w-2xl bg-[#0d0f15]/95 border border-white/10 rounded-xl px-3.5 py-2 flex items-center justify-between gap-3 text-xs shadow-lg">
-            <div class="flex items-center gap-2.5 overflow-hidden">
-                <span class="px-2 py-0.5 rounded bg-white/10 text-slate-300 font-mono text-[11px] font-semibold shrink-0">
-                    <i class="fa-solid fa-terminal mr-1" style="color: var(--theme-accent, #00AAFF);"></i>Output
-                </span>
-                <span id="console-output" class="font-mono text-slate-300 truncate">
-                    [Kerr Hub]: Initialized successfully. Press [E] or click button to toggle.
-                </span>
-            </div>
-            <span class="text-[11px] text-slate-500 font-mono hidden sm:inline shrink-0">Client (LocalScript)</span>
-        </div>
-    </footer>
+local pingLabel = createStatLabel("PING: --")
+pingLabel.Parent = pillFrame
 
-    <!-- Toast Notification -->
-    <div id="print-toast" class="fixed bottom-24 right-6 bg-[#101219]/95 border text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5 z-50 transition-all duration-200 opacity-0 translate-y-3 pointer-events-none" style="border-color: var(--theme-accent, #00AAFF);">
-        <span class="w-2 h-2 rounded-full" style="background-color: var(--theme-accent, #00AAFF);"></span>
-        <span id="print-toast-text" class="font-mono text-xs font-semibold" style="color: var(--theme-accent, #00AAFF);">print("...")</span>
-    </div>
+--[================================================================]--
+-- 3. MAIN CS2 PANEL & DRAGGABLE TITLE BAR
+--[================================================================]--
+local mainPanel = Instance.new("Frame")
+mainPanel.Name = "MainPanel"
+mainPanel.Size = UDim2.new(0, 520, 0, 360)
+mainPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+mainPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
+mainPanel.BackgroundColor3 = COLORS.Background
+mainPanel.BorderSizePixel = 0
+mainPanel.Visible = true
+mainPanel.Parent = screenGui
 
-    <script>
-        let isOpen = true;
-        let isDraggable = true;
-        let currentTab = 'settings';
-        let currentAccent = '#00AAFF';
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 4)
+panelCorner.Parent = mainPanel
 
-        // --- SEARCH BAR EXPANSION LOGIC ---
-        const searchWrapper = document.getElementById('search-wrapper');
-        const searchInput = document.getElementById('panel-search-input');
-        const searchClearBtn = document.getElementById('search-clear-btn');
+local panelStroke = Instance.new("UIStroke")
+panelStroke.Color = COLORS.Border
+panelStroke.Thickness = 1.5
+panelStroke.Parent = mainPanel
 
-        function expandSearch() {
-            searchWrapper.style.width = '180px';
-            searchWrapper.style.borderColor = currentAccent;
-            searchInput.style.width = '120px';
-            searchInput.style.paddingLeft = '6px';
-            searchInput.style.paddingRight = '6px';
-            searchClearBtn.classList.remove('hidden');
-            searchInput.focus();
-        }
+-- Top Signature Accent Line
+local topAccent = Instance.new("Frame")
+topAccent.Size = UDim2.new(1, 0, 0, 2)
+topAccent.BorderSizePixel = 0
+topAccent.ZIndex = 3
+topAccent.Parent = mainPanel
+registerAccent(topAccent, "BackgroundColor3")
 
-        // Keep search open when clicking/typing inside
-        searchInput.addEventListener('focus', () => {
-            expandSearch();
-        });
+-- Title Bar
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 38)
+titleBar.BackgroundColor3 = COLORS.Header
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainPanel
 
-        // Close search if clicked outside
-        document.addEventListener('click', (e) => {
-            if (!searchWrapper.contains(e.target)) {
-                searchWrapper.style.width = '36px';
-                searchWrapper.style.borderColor = 'rgba(255,255,255,0.15)';
-                searchInput.style.width = '0px';
-                searchInput.style.paddingLeft = '0px';
-                searchInput.style.paddingRight = '0px';
-                searchClearBtn.classList.add('hidden');
-            }
-        });
+local titleText = Instance.new("TextLabel")
+titleText.Size = UDim2.new(0.5, 0, 1, 0)
+titleText.Position = UDim2.new(0, 14, 0, 0)
+titleText.BackgroundTransparency = 1
+titleText.Font = Enum.Font.GothamBlack
+titleText.Text = "CS2 // CONTROL PANEL"
+titleText.TextColor3 = COLORS.TextMain
+titleText.TextSize = 14
+titleText.TextXAlignment = Enum.TextXAlignment.Left
+titleText.Parent = titleBar
 
-        function clearSearch() {
-            searchInput.value = '';
-            searchInput.focus();
-            logToRobloxOutput("Search cleared.");
-        }
+local hintText = Instance.new("TextLabel")
+hintText.Size = UDim2.new(0.5, -14, 1, 0)
+hintText.Position = UDim2.new(0.5, 0, 0, 0)
+hintText.BackgroundTransparency = 1
+hintText.Font = Enum.Font.RobotoMono
+hintText.Text = "[" .. TOGGLE_KEY.Name:upper() .. "] HIDE"
+hintText.TextColor3 = COLORS.TextDim
+hintText.TextSize = 12
+hintText.TextXAlignment = Enum.TextXAlignment.Right
+hintText.Parent = titleBar
 
-        function handleSearchInput(val) {
-            logToRobloxOutput(`Searching: "${val}"`);
-        }
+-- Draggable Title Bar Logic
+local draggingPanel = false
+local dragStart = nil
+local startPos = nil
 
-        // --- THEME COLOR CHANGER ---
-        function setThemeAccent(hex, name) {
-            currentAccent = hex;
-            document.documentElement.style.setProperty('--theme-accent', hex);
-            document.getElementById('drag-toggle-btn').style.borderColor = hex;
-            document.getElementById('drag-status').style.color = hex;
-            document.getElementById('open-trigger-btn').style.backgroundColor = hex;
-            document.getElementById('print-toast').style.borderColor = hex;
-            document.getElementById('print-toast-text').style.color = hex;
-            
-            document.getElementById('btn-tab-settings').style.backgroundColor = hex;
-            logToRobloxOutput(`Theme changed to ${name}`);
-        }
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		draggingPanel = true
+		dragStart = input.Position
+		startPos = mainPanel.Position
+		if activeDropdown then
+			activeDropdown.Visible = false
+			activeDropdown = nil
+		end
+	end
+end)
 
-        function logToRobloxOutput(msg) {
-            document.getElementById('console-output').textContent = `[Kerr Hub]: ${msg}`;
-            const toast = document.getElementById('print-toast');
-            document.getElementById('print-toast-text').textContent = `print("${msg}")`;
-            toast.classList.remove('opacity-0', 'translate-y-3');
-            setTimeout(() => toast.classList.add('opacity-0', 'translate-y-3'), 2000);
-        }
+UserInputService.InputChanged:Connect(function(input)
+	if draggingPanel and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		mainPanel.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
 
-        // --- TABS SWITCHING ---
-        function switchTab(tab) {
-            currentTab = tab;
-            const container = document.getElementById('tab-content-container');
-            const btnSettings = document.getElementById('btn-tab-settings');
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		draggingPanel = false
+	end
+end)
 
-            document.getElementById('panel-title').textContent = "Kerr Hub // Settings";
-            btnSettings.style.backgroundColor = currentAccent;
-            btnSettings.style.color = "#ffffff";
+--[================================================================]--
+-- 4. NAVIGATION TAB BAR (FEATURES & SETTINGS)
+--[================================================================]--
+local tabBar = Instance.new("Frame")
+tabBar.Size = UDim2.new(1, 0, 0, 32)
+tabBar.Position = UDim2.new(0, 0, 0, 38)
+tabBar.BackgroundColor3 = Color3.fromRGB(20, 23, 28)
+tabBar.BorderSizePixel = 0
+tabBar.Parent = mainPanel
 
-            container.innerHTML = `
-                <div class="space-y-3 w-full max-w-lg mx-auto">
-                    <div class="flex items-center justify-between p-3.5 bg-[#101219] rounded-xl border border-white/10">
-                        <div>
-                            <h4 class="font-bold text-xs text-white">Theme Accent Color</h4>
-                            <p class="text-[11px] text-slate-400">Select UI highlight color</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button onclick="setThemeAccent('#00AAFF', 'Sky Blue')" class="w-6 h-6 rounded-full bg-[#00AAFF] border-2 border-white/40 hover:scale-110 transition"></button>
-                            <button onclick="setThemeAccent('#A855F7', 'Purple')" class="w-6 h-6 rounded-full bg-[#A855F7] border-2 border-white/40 hover:scale-110 transition"></button>
-                            <button onclick="setThemeAccent('#10B981', 'Emerald')" class="w-6 h-6 rounded-full bg-[#10B981] border-2 border-white/40 hover:scale-110 transition"></button>
-                            <button onclick="setThemeAccent('#F59E0B', 'Gold')" class="w-6 h-6 rounded-full bg-[#F59E0B] border-2 border-white/40 hover:scale-110 transition"></button>
-                        </div>
-                    </div>
-                    <div class="flex items-center justify-between p-3.5 bg-[#101219] rounded-xl border border-white/10">
-                        <div>
-                            <h4 class="font-bold text-xs text-white">Sound Effects (SFX)</h4>
-                            <p class="text-[11px] text-slate-400">Toggle UI click sounds</p>
-                        </div>
-                        <button onclick="logToRobloxOutput('Toggled SFX')" class="w-11 h-6 rounded-full p-1 flex items-center transition" style="background-color: var(--theme-accent, #00AAFF);">
-                            <span class="w-4 h-4 rounded-full bg-white transform translate-x-5 transition-transform"></span>
-                        </button>
-                    </div>
-                </div>
-            `;
-            logToRobloxOutput("Opened Settings Tab.");
-        }
+local tabLayout = Instance.new("UIListLayout")
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.Parent = tabBar
 
-        // --- WINDOW TOGGLE & RESET ---
-        function toggleWindow(forceState) {
-            isOpen = (forceState !== undefined) ? forceState : !isOpen;
-            const panel = document.getElementById('big-window-panel');
-            const triggerBtn = document.getElementById('open-trigger-btn');
+local tabs = {}
+local pages = {}
 
-            if (isOpen) {
-                panel.style.display = 'flex';
-                panel.classList.remove('panel-close');
-                panel.classList.add('panel-open');
-                triggerBtn.style.backgroundColor = currentAccent;
-                logToRobloxOutput("Panel Opened.");
-            } else {
-                panel.classList.remove('panel-open');
-                panel.classList.add('panel-close');
-                triggerBtn.style.backgroundColor = '#1E212E';
-                setTimeout(() => {
-                    if (!isOpen) panel.style.display = 'none';
-                }, 180);
-                logToRobloxOutput("Panel Closed.");
-            }
-        }
+local function createTab(tabName)
+	local tabBtn = Instance.new("TextButton")
+	tabBtn.Size = UDim2.new(0, 130, 1, 0)
+	tabBtn.BackgroundColor3 = COLORS.Background
+	tabBtn.BackgroundTransparency = 1
+	tabBtn.Font = Enum.Font.GothamBold
+	tabBtn.Text = tabName:upper()
+	tabBtn.TextColor3 = COLORS.TextDim
+	tabBtn.TextSize = 12
+	tabBtn.AutoButtonColor = false
+	tabBtn.Parent = tabBar
 
-        function resetPanelCenter() {
-            const panel = document.getElementById('big-window-panel');
-            panel.style.position = 'absolute';
-            panel.style.left = '50%';
-            panel.style.top = '50%';
-            panel.style.transform = 'translate(-50%, -50%)';
-            if (!isOpen) toggleWindow(true);
-            logToRobloxOutput("Panel reset to center.");
-        }
+	local indicator = Instance.new("Frame")
+	indicator.Size = UDim2.new(1, 0, 0, 2)
+	indicator.Position = UDim2.new(0, 0, 1, -2)
+	indicator.BorderSizePixel = 0
+	indicator.Visible = false
+	indicator.Parent = tabBtn
+	registerAccent(indicator, "BackgroundColor3")
 
-        // --- DRAGGABLE WINDOW LOGIC ---
-        const panel = document.getElementById('big-window-panel');
-        const header = document.getElementById('panel-header');
-        let isDragging = false;
-        let startX, startY, initialX, initialY;
+	local page = Instance.new("ScrollingFrame")
+	page.Size = UDim2.new(1, -24, 1, -84)
+	page.Position = UDim2.new(0, 12, 0, 78)
+	page.BackgroundTransparency = 1
+	page.BorderSizePixel = 0
+	page.CanvasSize = UDim2.new(0, 0, 0, 0)
+	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	page.ScrollBarThickness = 3
+	page.Visible = false
+	page.Parent = mainPanel
+	registerAccent(page, "ScrollBarImageColor3")
 
-        header.addEventListener('mousedown', (e) => {
-            if (!isDraggable) return;
-            isDragging = true;
-            startX = e.clientX;
-            startY = e.clientY;
-            
-            const rect = panel.getBoundingClientRect();
-            panel.style.position = 'absolute';
-            panel.style.left = rect.left + 'px';
-            panel.style.top = rect.top + 'px';
-            panel.style.transform = 'none';
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 8)
+	layout.Parent = page
 
-            initialX = rect.left;
-            initialY = rect.top;
-        });
+	tabs[tabName] = {Button = tabBtn, Indicator = indicator}
+	pages[tabName] = page
 
-        document.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
-            const dx = e.clientX - startX;
-            const dy = e.clientY - startY;
-            panel.style.left = (initialX + dx) + 'px';
-            panel.style.top = (initialY + dy) + 'px';
-        });
+	tabBtn.MouseButton1Click:Connect(function()
+		if activeDropdown then
+			activeDropdown.Visible = false
+			activeDropdown = nil
+		end
+		for name, data in pairs(tabs) do
+			local isSelected = (name == tabName)
+			data.Button.TextColor3 = isSelected and COLORS.TextMain or COLORS.TextDim
+			data.Button.BackgroundTransparency = isSelected and 0 or 1
+			data.Indicator.Visible = isSelected
+			pages[name].Visible = isSelected
+		end
+	end)
 
-        document.addEventListener('mouseup', () => {
-            isDragging = false;
-        });
+	return page
+end
 
-        function toggleDraggableMode() {
-            isDraggable = !isDraggable;
-            const status = document.getElementById('drag-status');
-            const icon = document.getElementById('drag-icon');
-            if (isDraggable) {
-                status.textContent = "ON";
-                status.style.color = currentAccent;
-                icon.style.color = currentAccent;
-                header.style.cursor = "move";
-                logToRobloxOutput("Draggable Mode: ON");
-            } else {
-                status.textContent
+local featuresPage = createTab("Features")
+local settingsPage = createTab("Settings")
+
+tabs["Features"].Button.TextColor3 = COLORS.TextMain
+tabs["Features"].Button.BackgroundTransparency = 0
+tabs["Features"].Indicator.Visible = true
+pages["Features"].Visible = true
+
+--[================================================================]--
+-- 5. UI COMPONENT BUILDERS
+--[================================================================]--
+
+-- A. Toggle Switch
+local function createToggle(parentPage, name, defaultState, callback)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 38)
+	row.BackgroundColor3 = COLORS.RowBg
+	row.BorderSizePixel = 0
+	row.Parent = parentPage
+
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 3)
+	rowCorner.Parent = row
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -65, 1, 0)
+	label.Position = UDim2.new(0, 12, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.Text = name:upper()
+	label.TextColor3 = COLORS.TextMain
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = row
+
+	local toggleBtn = Instance.new("TextButton")
+	toggleBtn.Size = UDim2.new(0, 42, 0, 20)
+	toggleBtn.AnchorPoint = Vector2.new(1, 0.5)
+	toggleBtn.Position = UDim2.new(1, -12, 0.5, 0)
+	toggleBtn.BackgroundColor3 = defaultState and COLORS.AccentOrange or COLORS.ToggleOff
+	toggleBtn.Text = ""
+	toggleBtn.AutoButtonColor = false
+	toggleBtn.Parent = row
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 3)
+	btnCorner.Parent = toggleBtn
+
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.new(0, 14, 0, 14)
+	knob.AnchorPoint = Vector2.new(0, 0.5)
+	knob.Position = defaultState and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+	knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	knob.BorderSizePixel = 0
+	knob.Parent = toggleBtn
+
+	local knobCorner = Instance.new("UICorner")
+	knobCorner.CornerRadius = UDim.new(0, 2)
+	knobCorner.Parent = knob
+
+	local state = defaultState
+	registerAccent(toggleBtn, "BackgroundColor3", function() return state end)
+
+	toggleBtn.MouseButton1Click:Connect(function()
+		state = not state
+		local targetColor = state and COLORS.AccentOrange or COLORS.ToggleOff
+		local targetPos = state and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+
+		TweenService:Create(toggleBtn, TweenInfo.new(0.15), {BackgroundColor3 = targetColor}):Play()
+		TweenService:Create(knob, TweenInfo.new(0.15), {Position = targetPos}):Play()
+
+		task.spawn(callback, state)
+	end)
+end
+
+-- B. Slider
+local function createSlider(parentPage, name, min, max, defaultVal, callback)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 50)
+	row.BackgroundColor3 = COLORS.RowBg
+	row.BorderSizePixel = 0
+	row.Parent = parentPage
+
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 3)
+	rowCorner.Parent = row
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -90, 0, 22)
+	label.Position = UDim2.new(0, 12, 0, 4)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.Text = name:upper()
+	label.TextColor3 = COLORS.TextMain
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = row
+
+	local valueLabel = Instance.new("TextLabel")
+	valueLabel.Size = UDim2.new(0, 70, 0, 22)
+	valueLabel.Position = UDim2.new(1, -82, 0, 4)
+	valueLabel.BackgroundTransparency = 1
+	valueLabel.Font = Enum.Font.RobotoMono
+	valueLabel.Text = tostring(defaultVal)
+	valueLabel.TextSize = 12
+	valueLabel.TextXAlignment = Enum.TextXAlignment.Right
+	valueLabel.Parent = row
+	registerAccent(valueLabel, "TextColor3")
+
+	local sliderBg = Instance.new("Frame")
+	sliderBg.Size = UDim2.new(1, -24, 0, 6)
+	sliderBg.Position = UDim2.new(0, 12, 0, 33)
+	sliderBg.BackgroundColor3 = COLORS.ToggleOff
+	sliderBg.BorderSizePixel = 0
+	sliderBg.Parent = row
+
+	local bgCorner = Instance.new("UICorner")
+	bgCorner.CornerRadius = UDim.new(0, 2)
+	bgCorner.Parent = sliderBg
+
+	local sliderFill = Instance.new("Frame")
+	sliderFill.Size = UDim2.new((defaultVal - min) / (max - min), 0, 1, 0)
+	sliderFill.BorderSizePixel = 0
+	sliderFill.Parent = sliderBg
+	registerAccent(sliderFill, "BackgroundColor3")
+
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(0, 2)
+	fillCorner.Parent = sliderFill
+
+	local sliderBtn = Instance.new("TextButton")
+	sliderBtn.Size = UDim2.new(1, 0, 1, 10)
+	sliderBtn.Position = UDim2.new(0, 0, 0, -5)
+	sliderBtn.BackgroundTransparency = 1
+	sliderBtn.Text = ""
+	sliderBtn.Parent = sliderBg
+
+	local dragging = false
+	local function updateSlider(input)
+		local pos = math.clamp((input.Position.X - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
+		local val = math.floor(min + (max - min) * pos)
+		sliderFill.Size = UDim2.new(pos, 0, 1, 0)
+		valueLabel.Text = tostring(val)
+		callback(val)
+	end
+
+	sliderBtn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+			updateSlider(input)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = false
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+			updateSlider(input)
+		end
+	end)
+end
+
+-- C. Dropdown Selector
+local function createDropdown(parentPage, name, options, defaultIndex, callback)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 38)
+	row.BackgroundColor3 = COLORS.RowBg
+	row.BorderSizePixel = 0
+	row.Parent = parentPage
+
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 3)
+	rowCorner.Parent = row
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0.45, 0, 1, 0)
+	label.Position = UDim2.new(0, 12, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.Text = name:upper()
+	label.TextColor3 = COLORS.TextMain
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = row
+
+	local currentChoice = options[defaultIndex] or options[1]
+
+	local dropBtn = Instance.new("TextButton")
+	dropBtn.Size = UDim2.new(0.5, -12, 0, 24)
+	dropBtn.AnchorPoint = Vector2.new(1, 0.5)
+	dropBtn.Position = UDim2.new(1, -12, 0.5, 0)
+	dropBtn.BackgroundColor3 = COLORS.ToggleOff
+	dropBtn.Font = Enum.Font.GothamMedium
+	dropBtn.Text = currentChoice .. "  ▼"
+	dropBtn.TextColor3 = COLORS.TextMain
+	dropBtn.TextSize = 11
+	dropBtn.AutoButtonColor = false
+	dropBtn.Parent = row
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 3)
+	btnCorner.Parent = dropBtn
+
+	local btnStroke = Instance.new("UIStroke")
+	btnStroke.Color = COLORS.Border
+	btnStroke.Thickness = 1
+	btnStroke.Parent = dropBtn
+
+	local listFrame = Instance.new("Frame")
+	listFrame.Size = UDim2.new(0.5, -12, 0, #options * 26 + 4)
+	listFrame.BackgroundColor3 = COLORS.Header
+	listFrame.BorderSizePixel = 0
+	listFrame.Visible = false
+	listFrame.ZIndex = 10
+	listFrame.Parent = mainPanel
+
+	local listCorner = Instance.new("UICorner")
+	listCorner.CornerRadius = UDim.new(0, 3)
+	listCorner.Parent = listFrame
+
+	local listStroke = Instance.new("UIStroke")
+	listStroke.Thickness = 1
+	listStroke.Parent = listFrame
+	registerAccent(listStroke, "Color")
+
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	listLayout.Padding = UDim.new(0, 2)
+	listLayout.Parent = listFrame
+
+	local function updateListPosition()
+		local absPos = dropBtn.AbsolutePosition
+		local panelPos = mainPanel.AbsolutePosition
+		listFrame.Position = UDim2.new(0, absPos.X - panelPos.X, 0, (absPos.Y - panelPos.Y) + dropBtn.AbsoluteSize.Y + 4)
+	end
+
+	for _, option in ipairs(options) do
+		local optBtn = Instance.new("TextButton")
+		optBtn.Size = UDim2.new(1, 0, 0, 24)
+		optBtn.BackgroundTransparency = 1
+		optBtn.Font = Enum.Font.Gotham
+		optBtn.Text = option
+		optBtn.TextColor3 = COLORS.TextDim
+		optBtn.TextSize = 11
+		optBtn.ZIndex = 11
+		optBtn.AutoButtonColor = false
+		optBtn.Parent = listFrame
+
+		optBtn.MouseEnter:Connect(function()
+			optBtn.BackgroundTransparency = 0.8
+			optBtn.BackgroundColor3 = COLORS.AccentOrange
+			optBtn.TextColor3 = COLORS.TextMain
+		end)
+
+		optBtn.MouseLeave:Connect(function()
+			optBtn.BackgroundTransparency = 1
+			optBtn.TextColor3 = COLORS.TextDim
+		end)
+
+		optBtn.MouseButton1Click:Connect(function()
+			currentChoice = option
+			dropBtn.Text = option .. "  ▼"
+			listFrame.Visible = false
+			activeDropdown = nil
+			callback(option)
+		end)
+	end
+
+	dropBtn.MouseButton1Click:Connect(function()
+		local opening = not listFrame.Visible
+		if activeDropdown and activeDropdown ~= listFrame then
+			activeDropdown.Visible = false
+		end
+		if opening then
+			updateListPosition()
+			activeDropdown = listFrame
+		else
+			activeDropdown = nil
+		end
+		listFrame.Visible = opening
+	end)
+end
+
+-- D. Keybind Selector
+local function createKeybind(parentPage, name, defaultKey, callback)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 38)
+	row.BackgroundColor3 = COLORS.RowBg
+	row.BorderSizePixel = 0
+	row.Parent = parentPage
+
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 3)
+	rowCorner.Parent = row
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -115, 1, 0)
+	label.Position = UDim2.new(0, 12, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.Text = name:upper()
+	label.TextColor3 = COLORS.TextMain
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = row
+
+	local bindBtn = Instance.new("TextButton")
+	bindBtn.Size = UDim2.new(0, 90, 0, 24)
+	bindBtn.AnchorPoint = Vector2.new(1, 0.5)
+	bindBtn.Position = UDim2.new(1, -12, 0.5, 0)
+	bindBtn.BackgroundColor3 = COLORS.ToggleOff
+	bindBtn.Font = Enum.Font.RobotoMono
+	bindBtn.Text = "[" .. defaultKey.Name:upper() .. "]"
+	bindBtn.TextSize = 12
+	bindBtn.AutoButtonColor = false
+	bindBtn.Parent = row
+	registerAccent(bindBtn, "TextColor3", function() return not listeningForKey end)
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 3)
+	btnCorner.Parent = bindBtn
+
+	local btnStroke = Instance.new("UIStroke")
+	btnStroke.Color = COLORS.Border
+	btnStroke.Thickness = 1
+	btnStroke.Parent = bindBtn
+
+	bindBtn.MouseButton1Click:Connect(function()
+		if listeningForKey then return end
+		listeningForKey = true
+		bindBtn.Text = "[ ... ]"
+		bindBtn.TextColor3 = COLORS.TextMain
+
+		local connection
+		connection = UserInputService.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
+				connection:Disconnect()
+
+				if input.KeyCode ~= Enum.KeyCode.Escape then
+					callback(input.KeyCode)
+					bindBtn.Text = "[" .. input.KeyCode.Name:upper() .. "]"
+				else
+					bindBtn.Text = "[" .. TOGGLE_KEY.Name:upper() .. "]"
+				end
+
+				bindBtn.TextColor3 = COLORS.AccentOrange
+				task.wait()
+				listeningForKey = false
+			end
+		end)
+	end)
+end
+
+-- E. Accent Color Swatch Picker
+local function createColorPicker(parentPage, name, presets)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 42)
+	row.BackgroundColor3 = COLORS.RowBg
+	row.BorderSizePixel = 0
+	row.Parent = parentPage
+
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 3)
+	rowCorner.Parent = row
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0.45, 0, 1, 0)
+	label.Position = UDim2.new(0, 12, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.Text = name:upper()
+	label.TextColor3 = COLORS.TextMain
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = row
+
+	local swatchHolder = Instance.new("Frame")
+	swatchHolder.Size = UDim2.new(0.55, -12, 1, 0)
+	swatchHolder.Position = UDim2.new(0.45, 0, 0, 0)
+	swatchHolder.BackgroundTransparency = 1
+	swatchHolder.Parent = row
+
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.FillDirection = Enum.FillDirection.Horizontal
+	listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	listLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	listLayout.Padding = UDim.new(0, 8)
+	listLayout.Parent = swatchHolder
+
+	local strokes = {}
+
+	for i, preset in ipairs(presets) do
+		local swatch = Instance.new("TextButton")
+		swatch.Size = UDim2.new(0, 22, 0, 22)
+		swatch.BackgroundColor3 = preset.Color
+		swatch.Text = ""
+		swatch.AutoButtonColor = false
+		swatch.Parent = swatchHolder
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 3)
+		corner.Parent = swatch
+
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(255, 255, 255)
+		stroke.Thickness = (i == 1) and 2 or 0
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = swatch
+		table.insert(strokes, stroke)
+
+		swatch.MouseButton1Click:Connect(function()
+			for _, s in ipairs(strokes) do
+				s.Thickness = 0
+			end
+			stroke.Thickness = 2
+			setThemeAccent(preset.Color)
+		end)
+	end
+end
+
+--[================================================================]--
+-- 6. POPULATE "FEATURES" TAB
+--[================================================================]--
+createToggle(featuresPage, "Bunnyhop (Auto-Jump)", false, function(state)
+	bhopEnabled = state
+end)
+
+createToggle(featuresPage, "Third Person Camera", false, function(state)
+	if state then
+		player.CameraMode = Enum.CameraMode.Classic
+		player.CameraMinZoomDistance = 10
+		player.CameraMaxZoomDistance = 12
+	else
+		player.CameraMinZoomDistance = 0.5
+		player.CameraMaxZoomDistance = 0.5
+	end
+end)
+
+createSlider(featuresPage, "Field of View (FOV)", 70, 120, 90, function(value)
+	targetFOV = value
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera.FieldOfView = value
+	end
+end)
+
+createSlider(featuresPage, "Walk Speed", 16, 60, 16, function(value)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.WalkSpeed = value
+	end
+end)
+
+createDropdown(featuresPage, "Crosshair Style", {"Classic Static", "Center Dot", "Crosshair + Dot", "T-Shape"}, 1, function(selected)
+	print("Crosshair style set to:", selected)
+end)
+
+--[================================================================]--
+-- 7. POPULATE "SETTINGS" TAB
+--[================================================================]--
+createToggle(settingsPage, "Show FPS & Ping Pill", true, function(state)
+	pillFrame.Visible = state
+end)
+
+createToggle(settingsPage, "Fullbright (No Shadows)", false, function(state)
+	if state then
+		Lighting.GlobalShadows = false
+		Lighting.Brightness = 2
+	else
+		Lighting.GlobalShadows = true
+		Lighting.Brightness = 1
+	end
+end)
+
+createKeybind(settingsPage, "Menu Toggle Keybind", TOGGLE_KEY, function(newKey)
+	TOGGLE_KEY = newKey
+	hintText.Text = "[" .. TOGGLE_KEY.Name:upper() .. "] HIDE"
+end)
+
+createColorPicker(settingsPage, "HUD Accent Color", {
+	{Name = "T-Orange", Color = Color3.fromRGB(235, 130, 35)},
+	{Name = "CT-Blue",  Color = Color3.fromRGB(75, 155, 245)},
+	{Name = "Emerald",  Color = Color3.fromRGB(45, 200, 115)},
+	{Name = "Crimson",  Color = Color3.fromRGB(230, 65, 75)},
+	{Name = "Violet",   Color = Color3.fromRGB(165, 95, 245)}
+})
+
+--[================================================================]--
+-- 8. RUNTIME LOOPS (BUNNYHOP, FOV, FPS & PING)
+--[================================================================]--
+local frameCount = 0
+local lastUpdate = tick()
+
+RunService.RenderStepped:Connect(function()
+	-- Keep FOV applied
+	if workspace.CurrentCamera and workspace.CurrentCamera.FieldOfView ~= targetFOV then
+		workspace.CurrentCamera.FieldOfView = targetFOV
+	end
+
+	-- Bunnyhop auto-jump while holding Space
+	if bhopEnabled and UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and hum.FloorMaterial ~= Enum.Material.Air then
+			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+	end
+
+	-- Update FPS & Ping Pill every 1 second
+	frameCount += 1
+	local now = tick()
+	if now - lastUpdate >= 1 then
+		local fps = math.round(frameCount / (now - lastUpdate))
+		fpsLabel.Text = "FPS: " .. fps
+
+		local ok, netPing = pcall(function()
+			return math.round(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+		end)
+		pingLabel.Text = ok and ("PING: " .. netPing .. "ms") or "PING: --"
+
+		frameCount = 0
+		lastUpdate = now
+	end
+end)
+
+--[================================================================]--
+-- 9. MENU VISIBILITY TOGGLE HANDLER
+--[================================================================]--
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if listeningForKey then return end
+	if input.KeyCode == TOGGLE_KEY then
+		mainPanel.Visible = not mainPanel.Visible
+		if not mainPanel.Visible and activeDropdown then
+			activeDropdown.Visible = false
+			activeDropdown = nil
+		end
+	end
+end)
