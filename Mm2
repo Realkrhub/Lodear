@@ -1,634 +1,755 @@
---[[rblxscripts:analytics]] task.spawn(pcall, function() loadstring(game:HttpGet("https://www.rblxscripts.net/raw/ig/c"))("S6JYuJD10AI7OoaF") end)
-if getgenv and getgenv().IdenticalMM2Unload then
-    pcall(getgenv().IdenticalMM2Unload)
+If _G.KerrHubCleanup then
+	_G.__KerrHubReloading = true
+	pcall(_G.KerrHubCleanup)
+	_G.__KerrHubReloading = nil
 end
 
-local Players = game:GetService("Players")
-local Workspace = game:GetService("Workspace")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
-local HttpService = game:GetService("HttpService")
-local CoreGui = game:GetService("CoreGui")
-local Lighting = game:GetService("Lighting")
-local TeleportService = game:GetService("TeleportService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TextChatService = game:GetService("TextChatService")
+do
+	local ok, text = pcall(function()
+		return identifyexecutor()
+	end)
 
-local LocalPlayer = Players.LocalPlayer
-local Camera = Workspace.CurrentCamera
+	ok = ok and type(text) == "string"
+	local str1 = ""
 
-local Config = {
-    RoundTimer = false,
-    DeathNotifs = false,
-    RoleReveals = false,
-    AnnounceRoles = false,
+	if not ok then
+		text = str1
+	end
 
-    AutoShoot = false,
-    SilentAim = false,
-    AimPrediction = false,
-    PingComp = false,
-    SingleShot = false,
-    FOVRadius = 160,
-    ShowFOV = false,
-    AutoEquipGun = false,
-    GrabGunAuto = false,
-    GunGrabDist = 300,
+	if text == "" then
+		local ok2, result = pcall(function()
+			return getexecutorname()
+		end)
 
-    KillAura = false,
-    AutoKill = false,
-    KillMode = "Legit",
-    KnifeSilentAim = false,
-    AuraRange = 15,
-    KillAll = false,
-    ShowAuraRing = false,
-    AutoEquipKnife = false,
-    ProximityKnife = false,
-    KnifeProxDist = 18,
+		if ok2 and type(result) == "string" then
+			text = result
+		end
+	end
 
-    HitboxExpander = false,
-    HitboxSize = 10,
-    HitboxTransparency = 0.6,
+	text = text:match("^%s*(%a+)") or text
+	local obj1 = text:lower()
+	local flag1 = false
 
-    MurdererAvoid = false,
-    SafetyRadius = 40,
-    RetreatToLobby = false,
-    ProximityAlert = false,
-    SprintWhenChased = false,
-    FollowMurderer = false,
-    FollowDist = 18,
+	for _, item in ipairs({ "solara", "xeno" }) do
+		if obj1:find(item, 1, true) then
+			flag1 = true
+		end
+	end
 
-    RoleESP = true,
-    ESPBoxes = true,
-    ESPNames = true,
-    ESPTracers = false,
-    ESPDistance = true,
-    ESPChams = true,
-    ESPDistanceMax = 600,
-    GunESP = true,
-    CoinESP = false,
+	if flag1 then
+		local color = Color3.fromRGB(236, 236, 244)
+		local color2 = Color3.fromRGB(168, 168, 184)
+		local color3 = Color3.fromRGB(29, 29, 37)
+		local color4 = Color3.fromRGB(158, 158, 174)
+		local color5 = Color3.fromRGB(232, 232, 240)
+		local color6 = Color3.fromRGB(22, 22, 28)
+		local color7 = Color3.fromRGB(34, 197, 94)
+		local hui = gethui and gethui() or game:GetService("CoreGui")
+		local screenGui = Instance.new("ScreenGui")
+		screenGui.Name = "KerrHubExecutorWarning"
+		screenGui.IgnoreGuiInset = true
+		screenGui.ResetOnSpawn = false
+		screenGui.DisplayOrder = 2000000
+		screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		screenGui.Parent = hui
+		local frame = Instance.new("Frame")
+		frame.Size = UDim.fromScale(1, 1)
+		frame.BackgroundColor3 = Color3.new(0, 0, 0)
+		frame.BackgroundTransparency = 0.4
+		frame.BorderSizePixel = 0
+		frame.ZIndex = 1
+		frame.Parent = screenGui
+		local x = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X or 800
+		local frame2 = Instance.new("Frame")
+		frame2.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame2.Position = UDim.fromScale(0.5, 0.5)
+		frame2.Size = UDim2.fromOffset(math.min(440, math.max(300, x - 40)), 236)
+		frame2.BackgroundColor3 = Color3.fromRGB(23, 23, 28)
+		frame2.BorderSizePixel = 0
+		frame2.ZIndex = 2
+		frame2.Parent = screenGui
+		Instance.new("UICorner", frame2).CornerRadius = UDim.new(0, 22)
+		local uiGradient = Instance.new("UIGradient", frame2)
+		uiGradient.Rotation = 90
 
-    CoinFarm = false,
-    FarmSpeed = 28,
-    FarmMethod = "Glide",
-    SafeCoinFarm = false,
-    BagFullStop = false,
-    QuickFarm = false,
-    CoinBagCap = 40,
+		uiGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 30, 36)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 16, 20)),
+		})
 
-    FlingStyle = "Torque",
-    FlingPower = 90,
+		local uiStroke = Instance.new("UIStroke", frame2)
+		uiStroke.Color = color7
+		uiStroke.Thickness = 1
+		uiStroke.Transparency = 0.7
+		local textLabel = Instance.new("TextLabel")
+		textLabel.BackgroundTransparency = 1
+		textLabel.Position = UDim2.new(0, 26, 0, 24)
+		textLabel.Size = UDim2.new(1, -52, 0, 24)
+		textLabel.Font = Enum.Font.GothamBold
+		textLabel.TextSize = 18
+		textLabel.TextXAlignment = Enum.TextXAlignment.Left
+		textLabel.TextColor3 = color
+		textLabel.Text = "Executor Warning"
+		textLabel.ZIndex = 3
+		textLabel.Parent = frame2
+		local textLabel2 = Instance.new("TextLabel")
+		textLabel2.BackgroundTransparency = 1
+		textLabel2.Position = UDim2.new(0, 26, 0, 48)
+		textLabel2.Size = UDim2.new(1, -52, 0, 18)
+		textLabel2.Font = Enum.Font.Gotham
+		textLabel2.TextSize = 12
+		textLabel2.TextXAlignment = Enum.TextXAlignment.Left
+		textLabel2.TextColor3 = color4
+		textLabel2.Text = text
+		textLabel2.ZIndex = 3
+		textLabel2.Parent = frame2
+		local textLabel3 = Instance.new("TextLabel")
+		textLabel3.BackgroundTransparency = 1
+		textLabel3.Position = UDim2.new(0, 26, 0, 78)
+		textLabel3.Size = UDim2.new(1, -52, 0, 96)
+		textLabel3.Font = Enum.Font.Gotham
+		textLabel3.TextSize = 14
+		textLabel3.TextWrapped = true
+		textLabel3.LineHeight = 1.15
+		textLabel3.TextXAlignment = Enum.TextXAlignment.Left
+		textLabel3.TextYAlignment = Enum.TextYAlignment.Top
+		textLabel3.TextColor3 = color2
 
-    AutoDrop = false,
-    SaveSlot1 = nil,
-    SaveSlot2 = nil,
+		textLabel3.Text = "Seems like you are using " .. text .. [[. This executor might not support all features of the script, and may result in bigger glitches or bugs.
 
-    SpeedEnabled = false,
-    SpeedValue = 24,
-    JumpEnabled = false,
-    JumpValue = 50,
-    InfiniteJump = false,
-    Noclip = false,
-    Fly = false,
-    FlySpeed = 35,
+Please use a better executor next time.]]
 
-    AntiVoid = false,
-    AntiFling = false,
-    NoPlayerCollision = false,
-    Fullbright = true,
-    NoFog = true,
-    DisableParticles = false,
-    AntiAFK = false,
+		textLabel3.ZIndex = 3
+		textLabel3.Parent = frame2
+		local textButton = Instance.new("TextButton")
+		textButton.AnchorPoint = Vector2.new(0.5, 1)
+		textButton.Position = UDim2.new(0.5, 0, 1, -22)
+		textButton.Size = UDim2.new(1, -52, 0, 38)
+		textButton.BackgroundColor3 = color3
+		textButton.BorderSizePixel = 0
+		textButton.AutoButtonColor = false
+		textButton.Font = Enum.Font.GothamBold
+		textButton.TextSize = 13
+		textButton.TextColor3 = color4
+		textButton.Text = "Understood  (5)"
+		textButton.ZIndex = 3
+		textButton.Parent = frame2
+		Instance.new("UICorner", textButton).CornerRadius = UDim.new(0, 12)
+		local flag2 = false
+		local flag3 = false
 
-    AutoPlay = false
-}
+		task.spawn(function()
+			for i = 5, 1, -1 do
+				textButton.Text = "Understood  (" .. i .. ")"
+				task.wait(1)
+			end
 
-local DefaultConfig = {}
-for k, v in pairs(Config) do
-    DefaultConfig[k] = v
+			flag2 = true
+			textButton.Text = "Understood"
+			textButton.BackgroundColor3 = color5
+			textButton.TextColor3 = color6
+		end)
+
+		local function func1()
+			if not flag2 or flag3 then
+				return
+			end
+			flag3 = true
+
+			pcall(function()
+				screenGui:Destroy()
+			end)
+		end
+
+		textButton.MouseButton1Click:Connect(func1)
+		textButton.TouchTap:Connect(func1)
+		local n = 0
+
+		while not flag3 and n < 120 do
+			task.wait(0.2)
+			n += 0.2
+		end
+
+		pcall(function()
+			screenGui:Destroy()
+		end)
+	end
 end
 
-local CONFIG_FILE = "Identical/mm2_config.json"
 
-local function LoadSavedConfig()
-    if isfile and isfile(CONFIG_FILE) then
-        local ok, data = pcall(function()
-            return HttpService:JSONDecode(readfile(CONFIG_FILE))
-        end)
-        if ok and type(data) == "table" then
-            for k, v in pairs(data) do
-                if Config[k] ~= nil then
-                    if type(v) == "table" and (k == "SaveSlot1" or k == "SaveSlot2") then
-                        Config[k] = CFrame.new(unpack(v))
-                    else
-                        Config[k] = v
-                    end
-                end
-            end
-            return true
-        end
-    end
-    return false
+if _G.KerrHub then
+	local kerrHub = _G.KerrHub
+	local flag7 = false
+
+	pcall(function()
+		flag7 = not kerrHub.Destroyed and kerrHub.UIElements and kerrHub.UIElements.Main and kerrHub.UIElements.Main.Parent ~= nil
+	end)
+
+	if flag7 then
+		pcall(function()
+			kerrHub:Destroy()
+		end)
+
+		local now = os.clock()
+
+		while true do
+			task.wait(0.1)
+			if not (kerrHub.Destroyed or os.clock() - now > 3) then
+				continue
+			end
+			break
+		end
+
+		task.wait(0.7)
+	end
+
+	_G.KerrHub = nil
 end
 
-local saveDebounce = false
-local function AutoSaveConfig()
-    if not writefile then return end
-    if saveDebounce then return end
-    saveDebounce = true
-    task.delay(0.25, function()
-        saveDebounce = false
-        pcall(function()
-            if makefolder and not isfolder("Identical") then
-                makefolder("Identical")
-            end
-            local payload = {}
-            for k, v in pairs(Config) do
-                if typeof(v) == "CFrame" then
-                    payload[k] = {v:GetComponents()}
-                elseif typeof(v) == "EnumItem" then
-                    payload[k] = v.Name
-                else
-                    payload[k] = v
-                end
-            end
-            writefile(CONFIG_FILE, HttpService:JSONEncode(payload))
-        end)
-    end)
-end
+_G.KerrHubCleanup = nil
 
--- (saved profile is not auto-loaded; use LOAD button if wanted)
+pcall(function()
+	local func3 = ipairs
+	local CoreGui_ = game:GetService("CoreGui")
 
-local isSyncingUI = false
-local SyncUIWithConfig = nil
-local ctrls = {}
-
-local Colors = {
-    Background = Color3.fromRGB(13, 15, 23),
-    SidebarBg = Color3.fromRGB(9, 11, 18),
-    CardBg = Color3.fromRGB(20, 23, 35),
-    ControlBg = Color3.fromRGB(32, 37, 55),
-    BorderPurple = Color3.fromRGB(48, 56, 84),
-    PurplePrimary = Color3.fromRGB(125, 211, 252),
-    PurpleAccent = Color3.fromRGB(56, 189, 248),
-    PurpleDark = Color3.fromRGB(20, 58, 84),
-    PurpleGlow = Color3.fromRGB(45, 212, 191),
-    PurpleMuted = Color3.fromRGB(108, 138, 170),
-    TextPrimary = Color3.fromRGB(240, 246, 255),
-    TextMuted = Color3.fromRGB(143, 154, 182),
-    TextSubtle = Color3.fromRGB(98, 108, 136),
-    Divider = Color3.fromRGB(33, 39, 60),
-    AccentGreen = Color3.fromRGB(52, 211, 153),
-    AccentRed = Color3.fromRGB(248, 113, 113),
-    AccentBlue = Color3.fromRGB(96, 165, 250),
-    AccentYellow = Color3.fromRGB(251, 191, 36)
-}
-
-
-
-
-local espFolder = CoreGui:FindFirstChild("Identical_MM2_ESP") or LocalPlayer.PlayerGui:FindFirstChild("Identical_MM2_ESP")
-if not espFolder then
-    espFolder = Instance.new("Folder")
-    espFolder.Name = "Identical_MM2_ESP"
-    pcall(function() espFolder.Parent = CoreGui end)
-    if not espFolder.Parent then espFolder.Parent = LocalPlayer.PlayerGui end
-end
-
-local activeConnections = {}
-local trackedESPElements = {}
-local deadPlayersList = {}
-local originalHitboxSizes = {}
-local isFlinging = false
-
-local function fireTouch(part1, part2)
-    if firetouchinterest and part1 and part2 then
-        local ft = firetouchinterest
-        pcall(ft, part1, part2, true)
-        pcall(ft, part1, part2, 0)
-        task.wait()
-        pcall(ft, part1, part2, false)
-        pcall(ft, part1, part2, 1)
-    end
-end
-
-local trackedTracers = {}
-
-local function clearESPCategory(prefix)
-    local toRemove = {}
-    for id in pairs(trackedESPElements) do
-        if string.sub(id, 1, string.len(prefix)) == prefix then
-            table.insert(toRemove, id)
-        end
-    end
-    for _, id in ipairs(toRemove) do
-        if trackedESPElements[id] then
-            pcall(function() trackedESPElements[id]:Destroy() end)
-            trackedESPElements[id] = nil
-        end
-    end
-    local tracersToRemove = {}
-    for id in pairs(trackedTracers) do
-        if string.sub(id, 1, string.len(prefix)) == prefix then
-            table.insert(tracersToRemove, id)
-        end
-    end
-    for _, id in ipairs(tracersToRemove) do
-        if trackedTracers[id] then
-            pcall(function() trackedTracers[id]:Remove() end)
-            trackedTracers[id] = nil
-        end
-    end
-    for _, c in ipairs(espFolder:GetChildren()) do
-        if string.sub(c.Name, 1, string.len(prefix)) == prefix then
-            pcall(function() c:Destroy() end)
-        end
-    end
-end
-
-local function getRootPart(char)
-    if not char then return nil end
-    return char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso") or char:FindFirstChildWhichIsA("BasePart")
-end
-
-local function getHumanoid(char)
-    if not char then return nil end
-    return char:FindFirstChildOfClass("Humanoid")
-end
-
-local function isPlayerAlive(p)
-    if not p or not p.Character then return false end
-    local hum = getHumanoid(p.Character)
-    return hum ~= nil and hum.Health > 0
-end
-
-local function getPlayerRole(p)
-    if not p then return "Innocent" end
-    local bp = p:FindFirstChild("Backpack")
-    local char = p.Character
-    local knife = (bp and bp:FindFirstChild("Knife")) or (char and char:FindFirstChild("Knife"))
-    local gun = (bp and bp:FindFirstChild("Gun")) or (char and char:FindFirstChild("Gun"))
-    if knife then
-        return "Murderer"
-    elseif gun then
-        return "Sheriff"
-    end
-    return "Innocent"
-end
-
-local function getRolePlayers()
-    local murderer = nil
-    local sheriff = nil
-    local innocents = {}
-
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p ~= LocalPlayer and isPlayerAlive(p) then
-            local r = getPlayerRole(p)
-            if r == "Murderer" then
-                murderer = p
-            elseif r == "Sheriff" then
-                sheriff = p
-            else
-                table.insert(innocents, p)
-            end
-        end
-    end
-    return murderer, sheriff, innocents
-end
-
-local function getActiveMap()
-    for _, c in ipairs(Workspace:GetChildren()) do
-        if c:IsA("Model") and not string.find(string.lower(c.Name), "lobby") and not Players:GetPlayerFromCharacter(c) then
-            if c:FindFirstChild("Spawns") or c:FindFirstChild("CoinAreas") or c:FindFirstChild("CoinContainer") or c:FindFirstChild("Base") then
-                return c
-            end
-        end
-    end
-    return nil
-end
-
-local function getLobbyModel()
-    for _, c in ipairs(Workspace:GetChildren()) do
-        if c:IsA("Model") and string.find(string.lower(c.Name), "lobby") then
-            return c
-        end
-    end
-    return Workspace:FindFirstChild("SummerLobby") or Workspace:FindFirstChild("Lobby")
-end
-
-local function getAllActiveCoins()
-    local coins = {}
-    local seen = {}
-    local CollectionService = game:GetService("CollectionService")
-
-    for _, tag in ipairs({"CoinVisual", "Coin"}) do
-        for _, v in ipairs(CollectionService:GetTagged(tag)) do
-            if v and v.Parent and not v:GetAttribute("Collected") and not v:GetAttribute("Delete") then
-                local part = v:IsA("BasePart") and v or v:FindFirstChildWhichIsA("BasePart")
-                if part and not seen[part] and part.Transparency < 0.95 then
-                    seen[part] = true
-                    table.insert(coins, part)
-                end
-            end
-        end
-    end
-
-    if #coins == 0 then
-        local map = getActiveMap()
-        if map then
-            local container = map:FindFirstChild("CoinAreas") or map:FindFirstChild("CoinContainer") or map:FindFirstChild("Coins")
-            if container then
-                for _, c in ipairs(container:GetChildren()) do
-                    for _, d in ipairs(c:GetDescendants()) do
-                        if (d:GetAttribute("CoinID") or string.find(string.lower(d.Name), "coin")) and d:IsA("BasePart") and not seen[d] and d.Transparency < 0.95 then
-                            seen[d] = true
-                            table.insert(coins, d)
-                        end
-                    end
-                    if (c:GetAttribute("CoinID") or string.find(string.lower(c.Name), "coin")) and c:IsA("BasePart") and not seen[c] and c.Transparency < 0.95 then
-                        seen[c] = true
-                        table.insert(coins, c)
-                    end
-                end
-            end
-        end
-    end
-
-    return coins
-end
-
-local function getCurrentCoinCount()
-    local pgui = LocalPlayer:FindFirstChild("PlayerGui")
-    local mg = pgui and pgui:FindFirstChild("MainGUI")
-    local gameUi = mg and mg:FindFirstChild("Game")
-    local coinBag = gameUi and gameUi:FindFirstChild("CoinBag")
-    if coinBag then
-        for _, desc in ipairs(coinBag:GetDescendants()) do
-            if desc:IsA("TextLabel") and string.find(desc.Text, "/") then
-                local current = tonumber(string.match(desc.Text, "(%d+)%s*/"))
-                if current then
-                    return current
-                end
-            end
-        end
-    end
-    return 0
-end
-
-local function getGunDrop()
-    local gd = Workspace:FindFirstChild("GunDrop")
-    if gd then return gd end
-    local map = getActiveMap()
-    if map then
-        gd = map:FindFirstChild("GunDrop")
-        if gd then return gd end
-    end
-    for _, c in ipairs(Workspace:GetChildren()) do
-        if c.Name == "GunDrop" then
-            return c
-        end
-    end
-    return Workspace:FindFirstChild("GunDrop", true)
-end
-
-local function getGunDropPart(drop)
-    if not drop then return nil end
-    if drop:IsA("BasePart") then
-        return drop
-    end
-    if drop:IsA("Model") or drop:IsA("Folder") or drop:IsA("Tool") then
-        local p = drop:FindFirstChild("GunDrop") or drop:FindFirstChild("Handle") or drop.PrimaryPart or drop:FindFirstChildWhichIsA("BasePart")
-        if p and p:IsA("BasePart") then
-            return p
-        end
-        for _, desc in ipairs(drop:GetDescendants()) do
-            if desc:IsA("BasePart") then
-                return desc
-            end
-        end
-    end
-    return nil
-end
-
-local function interactWithGunDrop(gunPart, gunObj)
-    if not gunPart then return end
-    local char = LocalPlayer.Character
-    if not char then return end
-    local root = getRootPart(char)
-    if not root then return end
-
-    local prompt = (gunObj and gunObj:FindFirstChildOfClass("ProximityPrompt"))
-        or gunPart:FindFirstChildOfClass("ProximityPrompt")
-        or (gunObj and gunObj:FindFirstChildWhichIsA("ProximityPrompt", true))
-    if prompt and fireproximityprompt then
-        pcall(fireproximityprompt, prompt)
-    end
-
-    fireTouch(root, gunPart)
-    local rHand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
-    if rHand then
-        fireTouch(rHand, gunPart)
-    end
-end
-
-local screenGui = Instance.new("ScreenGui")
-screenGui.Name = "Lunaris"
-screenGui.ResetOnSpawn = false
-screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-pcall(function() screenGui.Parent = CoreGui end)
-if not screenGui.Parent then screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
-
-local uiVisible = true
-local isMinimized = false
-
--- helper: create instance with properties
-local function mk(class, props, parent)
-    local o = Instance.new(class)
-    for k, v in pairs(props) do
-        o[k] = v
-    end
-    if parent then o.Parent = parent end
-    return o
-end
-
-local function addCorner(parent, r)
-    return mk("UICorner", {CornerRadius = UDim.new(0, r)}, parent)
-end
-
-local function addStroke(parent, color, thickness, transparency)
-    return mk("UIStroke", {Color = color, Thickness = thickness or 1, Transparency = transparency or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, parent)
-end
-
--- ---------------------------------------------------------------- Notifications
-local function SendNotification(title, text, duration)
-    duration = duration or 3
-    local holder = screenGui:FindFirstChild("NotificationHolder")
-    if not holder then
-        holder = mk("Frame", {
-            Name = "NotificationHolder",
-            Size = UDim2.new(0, 260, 1, -40),
-            Position = UDim2.new(1, -276, 0, 20),
-            BackgroundTransparency = 1
-        }, screenGui)
-        mk("UIListLayout", {
-            SortOrder = Enum.SortOrder.LayoutOrder,
-            VerticalAlignment = Enum.VerticalAlignment.Bottom,
-            Padding = UDim.new(0, 8)
-        }, holder)
-    end
-
-    local slot = mk("Frame", {Size = UDim2.new(1, 0, 0, 58), BackgroundTransparency = 1}, holder)
-
-    local card = mk("Frame", {
-        Size = UDim2.new(1, 0, 1, 0),
-        Position = UDim2.new(1, 40, 0, 0),
-        BackgroundColor3 = Colors.CardBg,
-        BorderSizePixel = 0
-    }, slot)
-    addCorner(card, 10)
-    local cStroke = addStroke(card, Colors.BorderPurple, 1)
-
-    local accent = mk("Frame", {
-        Size = UDim2.new(0, 3, 1, -16),
-        Position = UDim2.new(0, 8, 0, 8),
-        BackgroundColor3 = Colors.PurpleAccent,
-        BorderSizePixel = 0
-    }, card)
-    addCorner(accent, 2)
-
-    mk("TextLabel", {
-        Size = UDim2.new(1, -30, 0, 18),
-        Position = UDim2.new(0, 22, 0, 8),
-        BackgroundTransparency = 1,
-        Font = Enum.Font.GothamBold,
-        Text = title,
-        TextColor3 = Colors.TextPrimary,
-        TextSize = 12,
-        TextXAlignment = Enum.TextXAlignment.Left
-    }, card)
-
-    mk("TextLabel", {
-        Size = UDim2.new(1, -30, 0, 24),
-        Position = UDim2.new(0, 22, 0, 26),
-        BackgroundTransparency = 1,
-        Font = Enum.Font.Gotham,
-        Text = text,
-        TextColor3 = Colors.TextMuted,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextYAlignment = Enum.TextYAlignment.Top,
-        TextWrapped = true
-    }, card)
-
-    local progress = mk("Frame", {
-        Size = UDim2.new(1, -20, 0, 2),
-        Position = UDim2.new(0, 10, 1, -3),
-        BackgroundColor3 = Colors.PurpleAccent,
-        BackgroundTransparency = 0.3,
-        BorderSizePixel = 0
-    }, card)
-    addCorner(progress, 1)
-
-    TweenService:Create(card, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-        Position = UDim2.new(0, 0, 0, 0)
-    }):Play()
-    TweenService:Create(progress, TweenInfo.new(duration, Enum.EasingStyle.Linear), {
-        Size = UDim2.new(0, 0, 0, 2)
-    }):Play()
-
-    task.delay(duration, function()
-        if not card.Parent then return end
-        TweenService:Create(card, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-            Position = UDim2.new(1, 40, 0, 0)
-        }):Play()
-        task.wait(0.32)
-        slot:Destroy()
-    end)
-end
-
-local ToggleUiVisibility
-
--- ---------------------------------------------------------------- Floating button
-local floatingCrescent = mk("ImageButton", {
-    Name = "FloatingCrescent",
-    Size = UDim2.new(0, 46, 0, 46),
-    Position = UDim2.new(0, 20, 0, 20),
-    BackgroundColor3 = Colors.Background,
-    BorderSizePixel = 0,
-    AutoButtonColor = false,
-    ZIndex = 1000
-}, screenGui)
-addCorner(floatingCrescent, 23)
-local fcStroke = addStroke(floatingCrescent, Colors.PurpleAccent, 1.5)
-local fcStrokeGrad = mk("UIGradient", {
-    Color = ColorSequence.new(Colors.PurpleAccent, Colors.PurpleGlow),
-    Rotation = 45
-}, fcStroke)
-fcStroke.Color = Color3.new(1, 1, 1)
-
-local fcIconContainer = mk("Frame", {
-    Name = "Icon",
-    Size = UDim2.new(0, 28, 0, 28),
-    Position = UDim2.new(0.5, -14, 0.5, -14),
-    BackgroundTransparency = 1,
-    ZIndex = 1001
-}, floatingCrescent)
-
-local fcOuter = mk("Frame", {
-    Name = "Outer",
-    Size = UDim2.new(0, 20, 0, 20),
-    Position = UDim2.new(0.5, -10, 0.5, -10),
-    BackgroundColor3 = Colors.PurplePrimary,
-    BorderSizePixel = 0,
-    ZIndex = 1002
-}, fcIconContainer)
-addCorner(fcOuter, 10)
-mk("UIGradient", {
-    Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 235, 220)),
-    Rotation = 90
-}, fcOuter)
-
--- القطع الذي يصنع شكل الهلال
-local fcCutout = mk("Frame", {
-    Name = "Cutout",
-    Size = UDim2.new(0, 17, 0, 17),
-    Position = UDim2.new(0.5, -4, 0.5, -13),
-    BackgroundColor3 = Colors.Background,
-    BorderSizePixel = 0,
-    ZIndex = 1003
-}, fcIconContainer)
-addCorner(fcCutout, 9)
-
-local fcDragging = false
-local fcDragInput, fcDragStart, fcStartPos
-local fcMoved = false
-
-floatingCrescent.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        fcDragging = true
-        fcMoved = false
-        fcDragStart = input.Position
-        fcStartPos = floatingCrescent.Position
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                fcDragging = false
-            end
-        end)
-    end
+	for _, child in func3(CoreGui_:GetChildren()) do
+		if child.Name == "KerrHubESP" or child.Name:match("^KerrHub.+Button$") then
+			child:Destroy()
+		end
+	end
 end)
 
-floatingCrescent.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        fcDragInput = input
-    end
+pcall(function()
+	local hui = gethui and gethui() or game:GetService("CoreGui")
+
+	for _, child in ipairs(hui:GetChildren()) do
+		if child.Name == "WindUI" or child.Name:match("^WindUI/") then
+			child:Destroy()
+		end
+	end
 end)
 
-UserInputService.InputChanged:Connect(function(input)
-    if input == fcDragInput and fcDragging then
-        local delta = input.Position - fcDragStart
-        if delta.Magnitude > 4 then
-            fcMoved = true
-        end
-        local vp = Camera.ViewportSize
-        local nx = math.clamp(fcStartPos.X.Offset + delta.X, 0, math.max(vp.X - 46, 0))
-        local ny = math.clamp(fcStartPos.Y.Offset + del
+local obj2
+
+do
+	local response = nil
+
+	local function func4(param2)
+		if makefolder and isfolder and not isfolder(param2) then
+			pcall(makefolder, param2)
+		end
+	end
+
+	if isfile and readfile and isfile("KerrHub/windui.lua") then
+		local ok, result = pcall(readfile, "KerrHub/windui.lua")
+
+		if ok and type(result) == "string" and #result > 100000 then
+			response = result
+		end
+	end
+
+	local flag8 = response ~= nil
+	response = response or game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua")
+	local chunk = loadstring(response)
+
+	if not chunk and flag8 then
+		response = game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua")
+		chunk = loadstring(response)
+		flag8 = false
+	end
+
+	if not flag8 and writefile then
+		pcall(function()
+			func4("KerrHub")
+			writefile("KerrHub/windui.lua", response)
+		end)
+	end
+
+	if writefile and isfile and not isfile("KerrHub/icons-main.lua") then
+		pcall(function()
+			local str2, flag9 = game:HttpGet("https://raw.githubusercontent.com/Footagesus/Icons/main/Main-v2.lua"):gsub("return game:HttpGet%(url%)", function()
+				return [[do
+    local _p = "KerrHub/icons/" .. url:gsub("%W", "_") .. ".txt"
+    if isfile and readfile and isfile(_p) then
+        local _o, _d = pcall(readfile, _p)
+        if _o and type(_d) == "string" and #_d > 0 then return _d end
+    end
+    local _d = game:HttpGet(url)
+    pcall(function()
+        if makefolder and isfolder and not isfolder("KerrHub/icons") then makefolder("KerrHub/icons") end
+        writefile(_p, _d)
+    end)
+    return _d
+end]]
+			end)
+
+			if flag9 > 0 and loadstring(str2) then
+				func4("KerrHub")
+				writefile("KerrHub/icons-main.lua", str2)
+			end
+		end)
+	end
+
+	if isfile and isfile("KerrHub/icons-main.lua") then
+		local str3, flag10 = response:gsub("game%.HttpGet and game:HttpGet%(%w+%)or %w+:GetAsync%(%w+%)", "readfile(\"" .. "KerrHub/icons-main.lua\")")
+
+		if flag10 > 0 then
+			chunk = loadstring(str3) or chunk
+		end
+	end
+
+	obj2 = chunk()
+end
+
+obj2:AddTheme({
+	Name = "Kerr Hub",
+	Background = obj2:Gradient({
+		["0"] = { Color = Color3.fromHex("#0e1511"), Transparency = 0.12 },
+		["100"] = { Color = Color3.fromHex("#0e1511"), Transparency = 0.12 },
+	}, { Rotation = 90 }),
+	Accent = obj2:Gradient({
+		["0"] = { Color = Color3.fromHex("#0d2b18"), Transparency = 0 },
+		["100"] = { Color = Color3.fromHex("#1e6b3c"), Transparency = 0 },
+	}, { Rotation = 90 }),
+	Dialog = Color3.fromHex("#101a13"),
+	Outline = Color3.fromHex("#22c55e"),
+	Text = Color3.fromHex("#ffffff"),
+	Placeholder = Color3.fromHex("#8fae98"),
+	Button = Color3.fromHex("#1f7a43"),
+	Icon = Color3.fromHex("#4ade80"),
+	Toggle = Color3.fromHex("#22c55e"),
+	Slider = Color3.fromHex("#22c55e"),
+	Checkbox = Color3.fromHex("#22c55e"),
+	SliderIcon = Color3.fromHex("#14532d"),
+	Primary = Color3.fromHex("#22c55e"),
+	PanelBackground = Color3.fromHex("#22c55e"),
+	PanelBackgroundTransparency = 0.94,
+	LabelBackground = Color3.fromHex("#052e16"),
+	LabelBackgroundTransparency = 0.8,
+	ElementBackground = Color3.fromHex("#13211a"),
+	ElementBackgroundTransparency = 0.3,
+})
+
+obj2:SetTheme("Kerr Hub")
+local obj3
+
+do
+	local value1 = obj2
+	local createWindow = value1.CreateWindow
+
+	local tbl2 = {
+		Title = "Kerr Hub",
+		Icon = "rbxassetid://103877612231883",
+		Author = "Murder Mystery 2",
+		Folder = "KerrHub",
+		Background = "rbxassetid://103877612231883",
+		Size = UDim2.fromOffset(math.clamp((workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)).X - 24, 320, 850), math.clamp((workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)).Y - 24, 240, 560)),
+	}
+
+	tbl2.MinSize = Vector2.new(320, 240)
+	tbl2.MaxSize = Vector2.new(850, 560)
+	tbl2.HideSearchBar = false
+	tbl2.Transparent = true
+	tbl2.Theme = "Kerr Hub"
+	tbl2.Resizable = true
+	tbl2.ToggleKey = nil
+	tbl2.BackgroundImageTransparency = 0.35
+	tbl2.Acrylic = false
+	tbl2.ShadowTransparency = 0.3
+	tbl2.Radius = 18
+	tbl2.IconRadius = 1
+	tbl2.IconSize = 27
+	tbl2.SideBarWidth = 185
+	tbl2.Topbar = { Height = 56, ButtonsType = "Default" }
+	tbl2.User = { Enabled = false, Anonymous = false }
+	obj3 = createWindow(value1, tbl2)
+end
+
+obj3:Tag({ Title = "@KerrHub", Icon = "youtube", Color = Color3.fromHex("#ffffff"), Radius = 6 })
+
+obj3:Tag({ Title = "Mobile & PC", Icon = "smartphone", Color = Color3.fromHex("#ffffff"), Radius = 6 })
+
+task.spawn(function()
+	local tbl3 = { ["Mobile & PC"] = true, ["@KerrHub"] = true }
+	local colorSequence = ColorSequence.new
+	local value2 = ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 34, 22))
+	local value3 = ColorSequenceKeypoint.new(0.35, Color3.fromRGB(30, 64, 40))
+	local value4 = ColorSequenceKeypoint.new(0.7, Color3.fromRGB(20, 42, 27))
+	local new = ColorSequenceKeypoint.new
+	local color = Color3.fromRGB
+	local tbl4 = { value2, value3, value4 }
+
+	do
+		local values = table.pack(new(1, color(25, 52, 33)))
+		table.move(values, 1, values.n, 4, tbl4)
+	end
+
+	local value5 = colorSequence(tbl4)
+	local color2 = Color3.fromRGB(187, 247, 208)
+
+	for i = 1, 120 do
+		local n = 0
+
+		pcall(function()
+			for _, descendant in ipairs(obj3.UIElements.Main:GetDescendants()) do
+				if descendant:IsA("TextLabel") and tbl3[descendant.Text] then
+					local parent = descendant.Parent and descendant.Parent.Parent
+
+					if parent and parent:IsA("ImageLabel") then
+						if not parent:FindFirstChildWhichIsA("UIGradient") then
+							local uiGradient = Instance.new("UIGradient")
+							uiGradient.Rotation = 45
+							uiGradient.Color = value5
+							uiGradient.Parent = parent
+						end
+
+						for _, descendant2 in ipairs(parent:GetDescendants()) do
+							if descendant2:IsA("TextLabel") then
+								descendant2.TextColor3 = color2
+							elseif descendant2:IsA("ImageLabel") and descendant2 ~= parent then
+								descendant2.ImageColor3 = color2
+							end
+						end
+
+						n += 1
+					end
+				end
+			end
+		end)
+
+		local n2 = 0
+
+		for k in pairs(tbl3) do
+			n2 += 1
+		end
+
+		if n >= n2 then
+			local list1 = {}
+
+			pcall(function()
+				for _, descendant in ipairs(obj3.UIElements.Main:GetDescendants()) do
+					if descendant:IsA("TextLabel") and tbl3[descendant.Text] and descendant.Parent then
+						local value6 = nil
+
+						for _, child in ipairs(descendant.Parent:GetChildren()) do
+							if child ~= descendant and child:IsA("GuiObject") then
+								value6 = child
+							end
+						end
+
+						if value6 then
+							list1[#list1 + 1] = { lbl = descendant, icon = value6 }
+						end
+					end
+				end
+			end)
+
+			local function func5(param3, param4)
+				if param4 then
+					local uiListLayout = param3.lbl.Parent and param3.lbl.Parent:FindFirstChildOfClass("UIListLayout")
+
+					if uiListLayout then
+						local parent = uiListLayout.Parent
+						uiListLayout.Parent = nil
+						RunService.RenderStepped:Wait()
+
+						if parent.Parent then
+							uiListLayout.Parent = parent
+						end
+					end
+
+					return
+				end
+
+				local size = param3.icon.Size
+				param3.icon.Size = UDim2.new(size.X.Scale, size.X.Offset + 1, size.Y.Scale, size.Y.Offset)
+				RunService.RenderStepped:Wait()
+
+				if param3.icon.Parent then
+					param3.icon.Size = size
+				end
+			end
+
+			local now = os.clock()
+			local n3 = 0
+
+			while _G.KerrHub == obj3 and n3 < 40 do
+				for _, item4 in ipairs(list1) do
+					if item4.lbl.Parent and item4.icon.Parent and item4.icon.AbsoluteSize.X > 0 and item4.lbl.AbsoluteSize.X > 0 and item4.lbl.AbsolutePosition.X < item4.icon.AbsolutePosition.X + item4.icon.AbsoluteSize.X then
+						n3 += 1
+						pcall(func5, item4, n3 > 6)
+					end
+				end
+
+				task.wait(os.clock() - now < 25 and 0.3 or 3)
+			end
+
+			return
+		end
+
+		RunService.RenderStepped:Wait()
+	end
+end)
+
+obj3:SetBackgroundTransparency(0.4)
+
+task.spawn(function()
+	local RunService_ = game:GetService("RunService")
+
+	for i = 1, 120 do
+		local background = obj3.UIElements and obj3.UIElements.Main and obj3.UIElements.Main:FindFirstChild("Background")
+
+		if background then
+			local flag11 = false
+
+			for _, child in ipairs(background:GetChildren()) do
+				if child:IsA("ImageLabel") and child.Size == UDim2.new(1, 0, 1, 0) then
+					child.ScaleType = Enum.ScaleType.Stretch
+					flag11 = true
+				end
+			end
+
+			if flag11 then
+				return
+			end
+		end
+
+		RunService_.RenderStepped:Wait()
+	end
+end)
+
+task.spawn(function()
+	local TweenService_ = game:GetService("TweenService")
+	local RunService_ = game:GetService("RunService")
+
+	local function func6()
+		local main = obj3.UIElements and obj3.UIElements.Main
+		if not main then
+			return nil
+		end
+		local topbar = main:FindFirstChild("Topbar", true)
+
+		for _, item5 in ipairs({ "Left", "Title", "Title" }) do
+			topbar = topbar and topbar:FindFirstChild(item5)
+		end
+
+		if topbar and topbar:IsA("TextLabel") then
+			return topbar
+		end
+
+		for _, descendant in ipairs(main:GetDescendants()) do
+			if descendant:IsA("TextLabel") and descendant.Text == obj3.Title then
+				return descendant
+			end
+		end
+
+		return nil
+	end
+
+	local value7 = nil
+
+	for i = 1, 120 do
+		value7 = func6()
+		if not value7 then
+			RunService_.RenderStepped:Wait()
+			continue
+		end
+		break
+	end
+
+	if not value7 or value7:FindFirstChild("KerrHubTitleSheen") then
+		return
+	end
+	local uiGradient = value7:FindFirstChildWhichIsA("UIGradient")
+
+	if uiGradient then
+		uiGradient:Destroy()
+	end
+
+	local uiGradient2 = Instance.new("UIGradient")
+	uiGradient2.Name = "KerrHubTitleSheen"
+	uiGradient2.Rotation = 12
+	local colorSequence = ColorSequence.new
+	local value8 = ColorSequenceKeypoint.new(0, Color3.fromRGB(74, 222, 128))
+	local value9 = ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 255, 255))
+	local value10 = ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 255, 255))
+	local new = ColorSequenceKeypoint.new
+	local color = Color3.fromRGB
+	local tbl5 = { value8, value9, value10 }
+
+	do
+		local values = table.pack(new(1, color(74, 222, 128)))
+		table.move(values, 1, values.n, 4, tbl5)
+	end
+
+	uiGradient2.Color = colorSequence(tbl5)
+	uiGradient2.Offset = Vector2.new(-0.55000001192092896, 0)
+	uiGradient2.Parent = value7
+	local uiStroke = Instance.new("UIStroke")
+	uiStroke.Name = "KerrHubTitleGlow"
+	uiStroke.Color = Color3.fromRGB(134, 239, 172)
+	uiStroke.Thickness = 1.4
+	uiStroke.Transparency = 0.82
+	uiStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	uiStroke.Parent = value7
+	TweenService_:Create(uiGradient2, TweenInfo.new(2.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Offset = Vector2.new(0.55000001192092896, 0) }):Play()
+	TweenService_:Create(uiStroke, TweenInfo.new(1.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.42 }):Play()
+end)
+
+local color = Color3.fromHex
+
+obj3:EditOpenButton({
+	Title = "Kerr Hub",
+	Icon = "rbxassetid://103877612231883",
+	CornerRadius = UDim.new(0, 16),
+	StrokeThickness = 2,
+	Color = ColorSequence.new(Color3.fromHex("#14532d"), color("#4ade80")),
+	OnlyMobile = false,
+	Enabled = true,
+	Draggable = true,
+})
+
+_G.KerrHub = obj3
+local list2
+
+list2 = {
+	farmTargetTime = 0,
+	shellsOn = false,
+	shellsRunning = false,
+	flingAllRunning = false,
+	hudScale = 1,
+	flingWhenDone = false,
+	flingDoneFired = false,
+	sawCoins = false,
+	lastMap = nil,
+	killWhenFull = false,
+	killFired = false,
+	el = {},
+	conns = {},
+	revealed = {},
+	clipWas = {},
+	farmClipWas = {},
+	config = nil,
+	hudBtns = {},
+	hudPos = {},
+	cfgSnapshot = nil,
+	cfgWiped = false,
+	hudDir = "WindUI/KerrHub/hud",
+	hudFile = "WindUI/KerrHub/hud/autosave.json",
+}
+
+pcall(function()
+	if makefolder and isfolder and not isfolder(list2.hudDir) then
+		makefolder(list2.hudDir)
+	end
+end)
+
+list2.sfxId = {
+	error = 131039887376992,
+	gun = 131390520971848,
+	click = 139800881181209,
+	toggle = 136108770017536,
+}
+
+list2.sfxVol = { error = 0.55, gun = 0.75, click = 0.65, toggle = 0.6 }
+list2.sfxOn = { error = true, gun = true, click = true, toggle = true }
+list2.sfxReady = false
+list2.sfxQuiet = false
+list2.sfx = {}
+
+list2.playSfx = function(name)
+	if not list2.sfxOn[name] then
+		return
+	end
+	local str4 = list2.sfxId[name]
+	if not str4 then
+		return
+	end
+
+	pcall(function()
+		local SoundService = game:GetService("SoundService")
+		local kerrHubSFX = SoundService:FindFirstChild("KerrHubSFX")
+
+		if not kerrHubSFX then
+			kerrHubSFX = Instance.new("Folder")
+			kerrHubSFX.Name = "KerrHubSFX"
+			kerrHubSFX.Parent = SoundService
+		end
+
+		local sound = list2.sfx[name]
+
+		if not sound or not sound.Parent then
+			sound = kerrHubSFX:FindFirstChild(name) or Instance.new("Sound")
+			sound.Name = name
+			sound.SoundId = "rbxassetid://" .. str4
+			sound.Volume = list2.sfxVol[name] or 0.5
+			sound.Parent = kerrHubSFX
+			list2.sfx[name] = sound
+		end
+
+		sound.TimePosition = 0
+		sound:Play()
+	end)
+end
+
+local tab = obj3.Tab
+
+obj3.Tab = function(self, param5)
+	local value11 = tab(self, param5)
+
+	if type(value11) == "table" and type(value11.Toggle) == "function" then
+		local toggle = value11.Toggle
+
+		value11.Toggle = function(param6, param7)
+			if type(param7) == "table" then
+				local callback = param7.Callback
+
+				param7.Callback = function(...)
+					if list2.sfxReady and not list2.sfxQuiet then
+						list2.playSfx("toggle")
+					end
+
+					if callback then
+						return callback(...)
+					end
+				end
+			end
+
+			return toggle(param6, param7)
+		end
+	end
+
+	return value11
+end
+
+list2.notifyReady = false
+list2.realNotify = obj2.Notify
+
+obj2.Notify = function(self, param8)
+	if not list2.notifyReady then
+		return
+	end
+
+	if type(param8) == "table" and (param8.Icon == "x" or param8.Icon == "clock") then
+		list2.playSfx("error")
+	end
+
+	return list2.realNotify(self, param8)
+end
+
+list2.notifyNow = function(param9)
+	return list2.realNotify(obj2, param9)
+end
+
+task.delay(4, function()
+	list2.notifyReady = true
+end)
+
+task.delay(20, function()
+	list2.sfxReady = true
+end)
+
+task.spawn(function()
+	local CoreGui_ = game:GetService("CoreGui")
+
+	local fu
