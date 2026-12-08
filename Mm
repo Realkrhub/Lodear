@@ -1,0 +1,688 @@
+-- Kerr Hub — Aesthetic Glassmorphic UI Design (Luau / Roblox UI)
+-- Clean, modular UI framework with smooth TweenService animations
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer and LocalPlayer:WaitForChild("PlayerGui") or game:GetService("CoreGui")
+-- Remove existing instance if re-run
+if PlayerGui:FindFirstChild("KerrHub_UI") then
+PlayerGui:FindFirstChild("KerrHub_UI"):Destroy()
+end
+-- Design Tokens (Aesthetic Dark Obsidian + Frosted Glass + Cyan/Indigo Accent)
+local Theme = {
+Background      = Color3.fromRGB(13, 16, 23),
+Surface         = Color3.fromRGB(20, 24, 34),
+SurfaceHover    = Color3.fromRGB(28, 34, 48),
+Sidebar         = Color3.fromRGB(16, 20, 29),
+Border          = Color3.fromRGB(42, 50, 68),
+Accent          = Color3.fromRGB(56, 189, 248), -- Sky Cyan
+AccentSecondary = Color3.fromRGB(129, 140, 248), -- Soft Indigo
+TextPrimary     = Color3.fromRGB(241, 245, 249),
+TextSecondary   = Color3.fromRGB(148, 163, 184),
+TextMuted       = Color3.fromRGB(100, 116, 139),
+Success         = Color3.fromRGB(52, 211, 153),
+}
+local KerrHub = {}
+KerrHub.__index = KerrHub
+-- Helper: Smooth Tween
+local function Tween(instance, properties, duration, style, direction)
+local info = TweenInfo.new(
+duration or 0.22,
+style or Enum.EasingStyle.Quint,
+direction or Enum.EasingDirection.Out
+)
+local tween = TweenService:Create(instance, info, properties)
+tween:Play()
+return tween
+end
+-- Helper: Create & parent instances cleanly
+local function Create(className, props, children)
+local inst = Instance.new(className)
+for k, v in pairs(props or {}) do
+if k ~= "Parent" then
+inst[k] = v
+end
+end
+for _, child in ipairs(children or {}) do
+child.Parent = inst
+end
+if props and props.Parent then
+inst.Parent = props.Parent
+end
+return inst
+end
+function KerrHub.new(config)
+local self = setmetatable({}, KerrHub)
+self.Title = config.Title or "KERR HUB"
+self.Subtitle = config.Subtitle or "v2.0 • Aesthetic Edition"
+self.Tabs = {}
+self.ActiveTab = nil
+self.Minimized = false
+-- Root ScreenGui
+self.ScreenGui = Create("ScreenGui", {
+Name = "KerrHub_UI",
+ResetOnSpawn = false,
+ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+Parent = PlayerGui
+})
+-- Main Window Container
+self.MainFrame = Create("Frame", {
+Name = "MainWindow",
+Size = UDim2.fromOffset(620, 410),
+Position = UDim2.new(0.5, -310, 0.5, -205),
+BackgroundColor3 = Theme.Background,
+BackgroundTransparency = 0.06,
+BorderSizePixel = 0,
+ClipsDescendants = true,
+Parent = self.ScreenGui
+}, {
+Create("UICorner", { CornerRadius = UDim.new(0, 14) }),
+Create("UIStroke", {
+Color = Theme.Border,
+Thickness = 1.2,
+Transparency = 0.25
+})
+})
+-- Subtle Ambient Top Glow Bar
+Create("Frame", {
+Name = "AmbientGlow",
+Size = UDim2.new(1, 0, 0, 2),
+Position = UDim2.fromScale(0, 0),
+BorderSizePixel = 0,
+Parent = self.MainFrame
+}, {
+Create("UIGradient", {
+Color = ColorSequence.new({
+ColorSequenceKeypoint.new(0, Theme.Background),
+ColorSequenceKeypoint.new(0.35, Theme.Accent),
+ColorSequenceKeypoint.new(0.65, Theme.AccentSecondary),
+ColorSequenceKeypoint.new(1, Theme.Background)
+})
+})
+})
+-- Top Header Bar (Draggable)
+self.TopBar = Create("Frame", {
+Name = "TopBar",
+Size = UDim2.new(1, 0, 0, 48),
+BackgroundColor3 = Theme.Sidebar,
+BackgroundTransparency = 0.3,
+BorderSizePixel = 0,
+Parent = self.MainFrame
+}, {
+Create("Frame", {
+Name = "Divider",
+Size = UDim2.new(1, 0, 0, 1),
+Position = UDim2.new(0, 0, 1, -1),
+BackgroundColor3 = Theme.Border,
+BackgroundTransparency = 0.45,
+BorderSizePixel = 0
+})
+})
+-- Brand Title & Badge
+local BrandHolder = Create("Frame", {
+Size = UDim2.new(0.6, 0, 1, 0),
+Position = UDim2.fromOffset(16, 0),
+BackgroundTransparency = 1,
+Parent = self.TopBar
+})
+Create("TextLabel", {
+Text = self.Title,
+Font = Enum.Font.GothamBold,
+TextSize = 15,
+TextColor3 = Theme.TextPrimary,
+TextXAlignment = Enum.TextXAlignment.Left,
+Size = UDim2.new(0, 110, 1, 0),
+BackgroundTransparency = 1,
+Parent = BrandHolder
+})
+local PillBadge = Create("Frame", {
+Size = UDim2.fromOffset(132, 22),
+Position = UDim2.new(0, 96, 0.5, -11),
+BackgroundColor3 = Theme.Surface,
+BorderSizePixel = 0,
+Parent = BrandHolder
+}, {
+Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+Create("UIStroke", { Color = Theme.Border, Thickness = 1, Transparency = 0.3 }),
+Create("TextLabel", {
+Text = self.Subtitle,
+Font = Enum.Font.GothamMedium,
+TextSize = 11,
+TextColor3 = Theme.Accent,
+Size = UDim2.fromScale(1, 1),
+BackgroundTransparency = 1
+})
+})
+-- Window Control Buttons (Minimize & Close)
+local Controls = Create("Frame", {
+Size = UDim2.fromOffset(72, 28),
+Position = UDim2.new(1, -84, 0.5, -14),
+BackgroundTransparency = 1,
+Parent = self.TopBar
+}, {
+Create("UIListLayout", {
+FillDirection = Enum.FillDirection.Horizontal,
+HorizontalAlignment = Enum.HorizontalAlignment.Right,
+Padding = UDim.new(0, 8)
+})
+})
+local MinBtn = Create("TextButton", {
+Text = "—",
+Font = Enum.Font.GothamBold,
+TextSize = 12,
+TextColor3 = Theme.TextSecondary,
+Size = UDim2.fromOffset(28, 28),
+BackgroundColor3 = Theme.Surface,
+AutoButtonColor = false,
+Parent = Controls
+}, {
+Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+Create("UIStroke", { Color = Theme.Border, Thickness = 1, Transparency = 0.4 })
+})
+local CloseBtn = Create("TextButton", {
+Text = "×",
+Font = Enum.Font.GothamBold,
+TextSize = 16,
+TextColor3 = Theme.TextSecondary,
+Size = UDim2.fromOffset(28, 28),
+BackgroundColor3 = Theme.Surface,
+AutoButtonColor = false,
+Parent = Controls
+}, {
+Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+Create("UIStroke", { Color = Theme.Border, Thickness = 1, Transparency = 0.4 })
+})
+-- Hover & Click States for Window Controls
+MinBtn.MouseEnter:Connect(function()
+Tween(MinBtn, { BackgroundColor3 = Theme.SurfaceHover, TextColor3 = Theme.TextPrimary }, 0.15)
+end)
+MinBtn.MouseLeave:Connect(function()
+Tween(MinBtn, { BackgroundColor3 = Theme.Surface, TextColor3 = Theme.TextSecondary }, 0.15)
+end)
+MinBtn.MouseButton1Click:Connect(function()
+self.Minimized = not self.Minimized
+local targetSize = self.Minimized and UDim2.fromOffset(620, 48) or UDim2.fromOffset(620, 410)
+Tween(self.MainFrame, { Size = targetSize }, 0.28)
+end)
+CloseBtn.MouseEnter:Connect(function()
+Tween(CloseBtn, { BackgroundColor3 = Color3.fromRGB(239, 68, 68), TextColor3 = Color3.new(1, 1, 1) }, 0.15)
+end)
+CloseBtn.MouseLeave:Connect(function()
+Tween(CloseBtn, { BackgroundColor3 = Theme.Surface, TextColor3 = Theme.TextSecondary }, 0.15)
+end)
+CloseBtn.MouseButton1Click:Connect(function()
+Tween(self.MainFrame, { Size = UDim2.fromOffset(620, 0), BackgroundTransparency = 1 }, 0.22)
+task.wait(0.24)
+self.ScreenGui:Destroy()
+end)
+-- Body Container (Sidebar + Content Area)
+local Body = Create("Frame", {
+Name = "Body",
+Size = UDim2.new(1, 0, 1, -48),
+Position = UDim2.fromOffset(0, 48),
+BackgroundTransparency = 1,
+Parent = self.MainFrame
+})
+-- Left Navigation Sidebar
+self.Sidebar = Create("Frame", {
+Name = "Sidebar",
+Size = UDim2.new(0, 165, 1, 0),
+BackgroundColor3 = Theme.Sidebar,
+BackgroundTransparency = 0.45,
+BorderSizePixel = 0,
+Parent = Body
+}, {
+Create("Frame", {
+Size = UDim2.new(0, 1, 1, 0),
+Position = UDim2.new(1, -1, 0, 0),
+BackgroundColor3 = Theme.Border,
+BackgroundTransparency = 0.45,
+BorderSizePixel = 0
+})
+})
+self.TabList = Create("ScrollingFrame", {
+Size = UDim2.new(1, -16, 1, -64),
+Position = UDim2.fromOffset(8, 12),
+BackgroundTransparency = 1,
+ScrollBarThickness = 0,
+CanvasSize = UDim2.new(0, 0, 0, 0),
+AutomaticCanvasSize = Enum.AutomaticSize.Y,
+Parent = self.Sidebar
+}, {
+Create("UIListLayout", {
+Padding = UDim.new(0, 6),
+SortOrder = Enum.SortOrder.LayoutOrder
+})
+})
+-- Bottom Status Card inside Sidebar
+local StatusCard = Create("Frame", {
+Size = UDim2.new(1, -16, 0, 42),
+Position = UDim2.new(0, 8, 1, -50),
+BackgroundColor3 = Theme.Surface,
+BackgroundTransparency = 0.25,
+BorderSizePixel = 0,
+Parent = self.Sidebar
+}, {
+Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+Create("UIStroke", { Color = Theme.Border, Thickness = 1, Transparency = 0.4 }),
+Create("Frame", {
+Size = UDim2.fromOffset(8, 8),
+Position = UDim2.new(0, 12, 0.5, -4),
+BackgroundColor3 = Theme.Success,
+BorderSizePixel = 0
+}, {
+Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+}),
+Create("TextLabel", {
+Text = "Connected • Ready",
+Font = Enum.Font.GothamMedium,
+TextSize = 11,
+TextColor3 = Theme.TextSecondary,
+TextXAlignment = Enum.TextXAlignment.Left,
+Size = UDim2.new(1, -30, 1, 0),
+Position = UDim2.fromOffset(26, 0),
+BackgroundTransparency = 1
+})
+})
+-- Right Content Pages Container
+self.PagesContainer = Create("Frame", {
+Name = "Pages",
+Size = UDim2.new(1, -165, 1, 0),
+Position = UDim2.fromOffset(165, 0),
+BackgroundTransparency = 1,
+Parent = Body
+})
+-- Notification Toast Container
+self.ToastHolder = Create("Frame", {
+Name = "Toasts",
+Size = UDim2.fromOffset(260, 300),
+Position = UDim2.new(1, -276, 1, -316),
+BackgroundTransparency = 1,
+Parent = self.ScreenGui
+}, {
+Create("UIListLayout", {
+VerticalAlignment = Enum.VerticalAlignment.Bottom,
+HorizontalAlignment = Enum.HorizontalAlignment.Right,
+Padding = UDim.new(0, 8)
+})
+})
+self:_EnableDragging()
+return self
+end
+-- Smooth Drag Support
+function KerrHub:_EnableDragging()
+local dragging, dragInput, dragStart, startPos
+self.TopBar.InputBegan:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+dragging = true
+dragStart = input.Position
+startPos = self.MainFrame.Position
+input.Changed:Connect(function()
+if input.UserInputState == Enum.UserInputState.End then
+dragging = false
+end
+end)
+end
+end)
+self.TopBar.InputChanged:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+dragInput = input
+end
+end)
+UserInputService.InputChanged:Connect(function(input)
+if input == dragInput and dragging then
+local delta = input.Position - dragStart
+Tween(self.MainFrame, {
+Position = UDim2.new(
+startPos.X.Scale,
+startPos.X.Offset + delta.X,
+startPos.Y.Scale,
+startPos.Y.Offset + delta.Y
+)
+}, 0.08)
+end
+end)
+end
+-- Toast Notification System
+function KerrHub:Notify(title, message, duration)
+local Toast = Create("Frame", {
+Size = UDim2.new(1, 0, 0, 58),
+BackgroundColor3 = Theme.Surface,
+BackgroundTransparency = 0.08,
+BorderSizePixel = 0,
+Parent = self.ToastHolder
+}, {
+Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+Create("UIStroke", { Color = Theme.Accent, Thickness = 1, Transparency = 0.45 }),
+Create("TextLabel", {
+Text = title,
+Font = Enum.Font.GothamBold,
+TextSize = 12,
+TextColor3 = Theme.TextPrimary,
+TextXAlignment = Enum.TextXAlignment.Left,
+Size = UDim2.new(1, -24, 0, 18),
+Position = UDim2.fromOffset(12, 8),
+BackgroundTransparency = 1
+}),
+Create("TextLabel", {
+Text = message,
+Font = Enum.Font.Gotham,
+TextSize = 11,
+TextColor3 = Theme.TextSecondary,
+TextXAlignment = Enum.TextXAlignment.Left,
+TextWrapped = true,
+Size = UDim2.new(1, -24, 0, 24),
+Position = UDim2.fromOffset(12, 26),
+BackgroundTransparency = 1
+})
+})
+task.delay(duration or 3, function()
+if Toast and Toast.Parent then
+Tween(Toast, { BackgroundTransparency = 1 }, 0.25)
+task.wait(0.26)
+Toast:Destroy()
+end
+end)
+end
+-- Create Navigation Tab + Page
+function KerrHub:CreateTab(name)
+local TabButton = Create("TextButton", {
+Text = "",
+Size = UDim2.new(1, 0, 0, 36),
+BackgroundColor3 = Theme.Surface,
+BackgroundTransparency = 1,
+AutoButtonColor = false,
+Parent = self.TabList
+}, {
+Create("UICorner", { CornerRadius = UDim.new(0, 9) })
+})
+local Indicator = Create("Frame", {
+Size = UDim2.new(0, 3, 0, 16),
+Position = UDim2.new(0, 4, 0.5, -8),
+BackgroundColor3 = Theme.Accent,
+BackgroundTransparency = 1,
+BorderSizePixel = 0,
+Parent = TabButton
+}, {
+Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+})
+local Label = Create("TextLabel", {
+Text = name,
+Font = Enum.Font.GothamMedium,
+TextSize = 13,
+TextColor3 = Theme.TextSecondary,
+TextXAlignment = Enum.TextXAlignment.Left,
+Size = UDim2.new(1, -22, 1, 0),
+Position = UDim2.fromOffset(16, 0),
+BackgroundTransparency = 1,
+Parent = TabButton
+})
+local Page = Create("ScrollingFrame", {
+Name = name .. "_Page",
+Size = UDim2.new(1, -24, 1, -20),
+Position = UDim2.fromOffset(12, 10),
+BackgroundTransparency = 1,
+ScrollBarThickness = 3,
+ScrollBarImageColor3 = Theme.Border,
+CanvasSize = UDim2.new(0, 0, 0, 0),
+AutomaticCanvasSize = Enum.AutomaticSize.Y,
+Visible = false,
+Parent = self.PagesContainer
+}, {
+Create("UIListLayout", {
+Padding = UDim.new(0, 10),
+SortOrder = Enum.SortOrder.LayoutOrder
+}),
+Create("UIPadding", {
+PaddingRight = UDim.new(0, 6),
+PaddingBottom = UDim.new(0, 8)
+})
+})
+local TabData = {
+Button = TabButton,
+Indicator = Indicator,
+Label = Label,
+Page = Page
+}
+local function SelectTab()
+for _, t in ipairs(self.Tabs) do
+t.Page.Visible = false
+Tween(t.Button, { BackgroundTransparency = 1 }, 0.18)
+Tween(t.Indicator, { BackgroundTransparency = 1 }, 0.18)
+Tween(t.Label, { TextColor3 = Theme.TextSecondary }, 0.18)
+end
+Page.Visible = true
+Tween(TabButton, { BackgroundTransparency = 0.2 }, 0.18)
+Tween(Indicator, { BackgroundTransparency = 0 }, 0.18)
+Tween(Label, { TextColor3 = Theme.TextPrimary }, 0.18)
+self.ActiveTab = TabData
+end
+TabButton.MouseEnter:Connect(function()
+if self.ActiveTab ~= TabData then
+Tween(TabButton, { BackgroundTransparency = 0.65 }, 0.15)
+end
+end)
+TabButton.MouseLeave:Connect(function()
+if self.ActiveTab ~= TabData then
+Tween(TabButton, { BackgroundTransparency = 1 }, 0.15)
+end
+end)
+TabButton.MouseButton1Click:Connect(SelectTab)
+table.insert(self.Tabs, TabData)
+if #self.Tabs == 1 then
+SelectTab()
+end
+-- Component Builders for this Tab
+local Section = {}
+function Section:AddHeader(text)
+Create("TextLabel", {
+Text = string.upper(text),
+Font = Enum.Font.GothamBold,
+TextSize = 11,
+TextColor3 = Theme.TextMuted,
+TextXAlignment = Enum.TextXAlignment.Left,
+Size = UDim2.new(1, 0, 0, 18),
+BackgroundTransparency = 1,
+Parent = Page
+})
+end
+function Section:AddToggle(opts)
+local state = opts.Default or false
+local Card = Create("TextButton", {
+Text = "",
+Size = UDim2.new(1, 0, 0, 52),
+BackgroundColor3 = Theme.Surface,
+BackgroundTransparency = 0.2,
+AutoButtonColor = false,
+Parent = Page
+}, {
+Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+Create("UIStroke", { Color = Theme.Border, Thickness = 1, Transparency = 0.45 })
+})
+Create("TextLabel", {
+Text = opts.Title or "Toggle",
+Font = Enum.Font.GothamSemibold,
+TextSize = 13,
+TextColor3 = Theme.TextPrimary,
+TextXAlignment = Enum.TextXAlignment.Left,
+Size = UDim2.new(1, -74, 0, 18),
+Position = UDim2.fromOffset(14, 9),
+BackgroundTransparency = 1,
+Parent = Card
+})
+Create("TextLabel", {
+Text = opts.Description or "",
+Font = Enum.Font.Gotham,
+TextSize = 11,
+TextColor3 = Theme.TextSecondary,
+TextXAlignment = Enum.TextXAlignment.Left,
+Size = UDim2.new(1, -74, 0, 16),
+Position = UDim2.fromOffset(14, 27),
+BackgroundTransparency = 1,
+Parent = Card
+})
+local Pill = Create("Frame", {
+Size = UDim2.fromOffset(42, 22),
+Position = UDim2.new(1, -56, 0.5, -11),
+BackgroundColor3 = state and Theme.Accent or Theme.Background,
+BorderSizePixel = 0,
+Parent = Card
+}, {
+Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+Create("UIStroke", { Color = Theme.Border, Thickness = 1, Transparency = 0.3 })
+})
+local Knob = Create("Frame", {
+Size = UDim2.fromOffset(16, 16),
+Position = state and UDim2.fromOffset(23, 3) or UDim2.fromOffset(3, 3),
+BackgroundColor3 = Color3.new(1, 1, 1),
+BorderSizePixel = 0,
+Parent = Pill
+}, {
+Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+})
+local function Refresh()
+Tween(Pill, { BackgroundColor3 = state and Theme.Accent or Theme.Background }, 0.2)
+Tween(Knob, { Position = state and UDim2.fromOffset(23, 3) or UDim2.fromOffset(3, 3) }, 0.2)
+if opts.Callback then
+opts.Callback(state)
+end
+end
+Card.MouseEnter:Connect(function()
+Tween(Card, { BackgroundColor3 = Theme.SurfaceHover }, 0.15)
+end)
+Card.MouseLeave:Connect(function()
+Tween(Card, { BackgroundColor3 = Theme.Surface }, 0.15)
+end)
+Card.MouseButton1Click:Connect(function()
+state = not state
+Refresh()
+end)
+end
+function Section:AddSlider(opts)
+local minVal = opts.Min or 0
+local maxVal = opts.Max or 100
+local value = math.clamp(opts.Default or minVal, minVal, maxVal)
+local suffix = opts.Suffix or ""
+local Card = Create("Frame", {
+Size = UDim2.new(1, 0, 0, 58),
+BackgroundColor3 = Theme.Surface,
+BackgroundTransparency = 0.2,
+BorderSizePixel = 0,
+Parent = Page
+}, {
+Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+Create("UIStroke", { Color = Theme.Border, Thickness = 1, Transparency = 0.45 })
+})
+Create("TextLabel", {
+Text = opts.Title or "Slider",
+Font = Enum.Font.GothamSemibold,
+TextSize = 13,
+TextColor3 = Theme.TextPrimary,
+TextXAlignment = Enum.TextXAlignment.Left,
+Size = UDim2.new(0.7, 0, 0, 18),
+Position = UDim2.fromOffset(14, 10),
+BackgroundTransparency = 1,
+Parent = Card
+})
+local ValueLabel = Create("TextLabel", {
+Text = tostring(value) .. suffix,
+Font = Enum.Font.GothamBold,
+TextSize = 12,
+TextColor3 = Theme.Accent,
+TextXAlignment = Enum.TextXAlignment.Right,
+Size = UDim2.new(0.3, -14, 0, 18),
+Position = UDim2.new(0.7, 0, 0, 10),
+BackgroundTransparency = 1,
+Parent = Card
+})
+local Track = Create("TextButton", {
+Text = "",
+Size = UDim2.new(1, -28, 0, 6),
+Position = UDim2.fromOffset(14, 38),
+BackgroundColor3 = Theme.Background,
+AutoButtonColor = false,
+BorderSizePixel = 0,
+Parent = Card
+}, {
+Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+})
+local initialRatio = (value - minVal) / (maxVal - minVal)
+local Fill = Create("Frame", {
+Size = UDim2.fromScale(initialRatio, 1),
+BackgroundColor3 = Theme.Accent,
+BorderSizePixel = 0,
+Parent = Track
+}, {
+Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+})
+local sliding = false
+local function UpdateFromInput(input)
+local rel = math.clamp((input.Position.X - Track.AbsolutePosition.X) / Track.AbsoluteSize.X, 0, 1)
+value = math.floor(minVal + (maxVal - minVal) * rel + 0.5)
+ValueLabel.Text = tostring(value) .. suffix
+Tween(Fill, { Size = UDim2.fromScale(rel, 1) }, 0.08)
+if opts.Callback then
+opts.Callback(value)
+end
+end
+Track.InputBegan:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+sliding = true
+UpdateFromInput(input)
+end
+end)
+UserInputService.InputChanged:Connect(function(input)
+if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+UpdateFromInput(input)
+end
+end)
+UserInputService.InputEnded:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+sliding = false
+end
+end)
+end
+function Section:AddButton(opts)
+local Btn = Create("TextButton", {
+Text = opts.Title or "Action",
+Font = Enum.Font.GothamSemibold,
+TextSize = 13,
+TextColor3 = Theme.TextPrimary,
+Size = UDim2.new(1, 0, 0, 40),
+BackgroundColor3 = Theme.Surface,
+BackgroundTransparency = 0.15,
+AutoButtonColor = false,
+Parent = Page
+}, {
+Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+Create("UIStroke", { Color = Theme.Accent, Thickness = 1, Transparency = 0.55 })
+})
+Btn.MouseEnter:Connect(function()
+Tween(Btn, { BackgroundColor3 = Theme.SurfaceHover }, 0.15)
+end)
+Btn.MouseLeave:Connect(function()
+Tween(Btn, { BackgroundColor3 = Theme.Surface }, 0.15)
+end)
+Btn.MouseButton1Click:Connect(function()
+if opts.Callback then
+opts.Callback()
+end
+end)
+end
+return Section
+end
+-- ============================================================================
+-- Example Initialization & Aesthetic Showcase
+-- ============================================================================
+local Hub = KerrHub.new({
+Title = "KERR HUB",
+Subtitle = "v2.0 • Aesthetic UI"
+})
+local HomeTab = Hub:CreateTab("Overview")
+HomeTab:AddHeader("Workspace Controls")
+HomeTab:AddToggle({
+Title = "Glassmorphism Blur",
+Description = "Enable smooth translucent panel depth and soft borders",
+Default = true,
+Callback = f
